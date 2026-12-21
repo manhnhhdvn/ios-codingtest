@@ -1,0 +1,10 @@
+.DS_Store
+DerivedData/
+build/
+.build/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+Reference/
+.coordination/
+AGENTS.md
