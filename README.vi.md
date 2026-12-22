@@ -192,7 +192,7 @@ Bộ [test mock Secrets Manager](tools/mock-secrets/README.md) tùy chọn sử 
 
 ## Kiểm chứng và phạm vi
 
-Bộ test module native gồm 16 test của Domain (bố cục và lịch sử), 2 test của Configuration (metadata bảng màu và mục trùng lặp) và 18 test của Presentation (hình học và phân trang, trạng thái kéo, bản địa hóa đi kèm và khả năng kết hợp các module qua API công khai). Năm UI test native kiểm tra bố cục lồng nhau gồm sáu widget và thả bên ngoài, xoay ngang, thả nhanh và khôi phục bố cục xem trước, phân trang bảng 29 màu bằng tiếng Việt, khởi chạy ứng dụng và kéo widget bằng tiếng Nhật. Tham số khởi chạy để bật bảng màu mở rộng chỉ được biên dịch vào các bản Debug.
+Bộ test module native gồm 16 test của Domain (bố cục và lịch sử), 2 test của Configuration (metadata bảng màu và mục trùng lặp) và 18 test của Presentation (hình học và phân trang, trạng thái kéo, bản địa hóa đi kèm và khả năng kết hợp các module qua API công khai). Năm UI test native kiểm tra bố cục lồng nhau gồm sáu widget và thả bên ngoài, xoay ngang, thả nhanh và hủy bố cục xem trước để trở về bố cục đã xác nhận, phân trang bảng 29 màu bằng tiếng Việt, khởi chạy ứng dụng và kéo widget bằng tiếng Nhật. Tham số khởi chạy để bật bảng màu mở rộng chỉ được biên dịch vào các bản Debug.
 
 Dưới đây là kết quả kiểm chứng độc lập trên máy local đối với bản triển khai đã merge. Số lượng test của package và UI test ứng dụng được ghi nhận từ các lượt chạy riêng biệt.
 
