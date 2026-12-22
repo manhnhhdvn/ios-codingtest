@@ -209,6 +209,6 @@ The GitHub-hosted CI and artifact upload remain unverified. Neither workflow has
 
 ## AI-assisted development
 
-Manh Nguyen directed the project, defined its requirements, guided architecture and interaction design decisions, and set the review and validation expectations. AI Planner, Developer, Reviewer and QA roles collaborated in separate sessions, with a Secretary coordinating handoffs. Review and QA were performed separately, with findings and validation evidence tied to the exact candidate commit SHAs.
+Manh Nguyen directed the project, clarified its requirements, guided architecture and interaction design decisions, and set the review and validation expectations. AI Planner, Developer, Reviewer and QA roles collaborated in separate sessions, with a Secretary coordinating handoffs. Review and QA were performed separately, with findings and validation evidence tied to the exact candidate commit SHAs.
 
 Using a previously working version as the technical baseline, the repository history was reconstructed from the original starting point into incremental, focused PRs. Candidates passed separate review and appropriate QA before integration. PR comments report the AI roles' findings and evidence through Manh Nguyen's personal GitHub account. The independence of the checks comes from separate AI sessions and their evidence.

@@ -209,6 +209,6 @@ GitHub 上の CI と成果物の送信は未検証です。両方の workflow �
 
 ## AI を活用した開発
 
-Manh Nguyen が本プロジェクトを主導し、要件を定義したうえで、設計構成と操作性に関する判断を行い、review と検証の基準を定めました。AI の Planner、Developer、Reviewer、QA は個別のセッションで協力し、Secretary が引き継ぎを調整しました。Review と QA は別々に実施し、各候補 commit の正確な SHA に対応する所見と検証の証跡を記録しました。
+Manh Nguyen が本プロジェクトを主導し、要件を整理したうえで、設計構成と操作性に関する判断を行い、review と検証の基準を定めました。AI の Planner、Developer、Reviewer、QA は個別のセッションで協力し、Secretary が引き継ぎを調整しました。Review と QA は別々に実施し、各候補 commit の正確な SHA に対応する所見と検証の証跡を記録しました。
 
 動作実績のある先行版を技術的な基準とし、リポジトリの最初の状態から、目的を絞った段階的な PR 履歴を再構成しました。各候補は統合前に独立した review と適切な QA を通過しています。PR のコメントでは、Manh Nguyen の個人 GitHub account を通じて各 AI の役割による所見と証跡を報告しています。確認の独立性は、別個の AI セッションとそれぞれの証跡によるものです。
