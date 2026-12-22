@@ -1,0 +1,16 @@
+"greeting.title" = "こんにちは！";
+"greeting.full" = "色をキャンバスにドラッグして、自由に配置しましょう。";
+"greeting.compact" = "色をここにドラッグしてください。";
+"greeting.emptyPalette" = "使用できる色がありません。";
+"greeting.paletteUnavailable" = "色を表示するには、画面を広げてください。";
+"canvas.label" = "ウィジェットのキャンバス";
+"palette.label" = "ウィジェット用の色パレット";
+"palette.hint" = "キャンバスにドラッグするか、ダブルタップして中央に配置できます。";
+"palette.previous" = "前の色の一覧";
+"palette.next" = "次の色の一覧";
+"palette.skyBlue" = "空色";
+"palette.hotPink" = "鮮やかなピンク";
+"palette.brightYellow" = "鮮やかな黄色";
+"palette.limeGreen" = "黄緑色";
+"palette.vibrantOrange" = "鮮やかなオレンジ";
+"widget.label" = "%@のウィジェット";
