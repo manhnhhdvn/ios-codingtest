@@ -1,8 +1,10 @@
 import Foundation
 import WidgetConfiguration
 
+private final class PresentationResourceToken: NSObject {}
+
 struct AppStrings {
-    static let resourceBundle = Bundle.module
+    static let resourceBundle = Bundle(for: PresentationResourceToken.self)
 
     let bundle: Bundle
     private let englishBundle: Bundle?

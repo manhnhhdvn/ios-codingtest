@@ -2,9 +2,9 @@
 
 ## Module boundaries
 
-[WidgetModules/Package.swift](../WidgetModules/Package.swift) defines three local Swift package products. `WidgetDomain` owns the immutable model, pure layout operations and in-memory history. `WidgetConfiguration` supplies ordered palette entries. `WidgetPresentation` contains canvas geometry, an observable ViewModel, SwiftUI components and localized resources. The `WidgetLayout` app composes those products via `WidgetCanvasView(configuration:)`.
+[WidgetLayout.xcodeproj](../WidgetLayout.xcodeproj/project.pbxproj) defines three native dynamic framework targets. `WidgetDomain` owns the immutable model, pure layout operations and in-memory history. `WidgetConfiguration` supplies ordered palette entries. `WidgetPresentation` contains canvas geometry, an observable ViewModel, SwiftUI components and localized resources. The `WidgetLayout` app composes those products via `WidgetCanvasView(configuration:)`.
 
-A single Model-View module was initially sufficient, but combining layout, gesture state and rendering in the view made them harder to test independently. MVVM separates state management from rendering. Local SwiftPM targets enforce the dependency direction and enable native tests without the app target. Full Clean Architecture with repositories, use cases and a DI container would add complexity here because there are no persistence or network data sources. Concrete value types and initializer injection are sufficient.
+A single Model-View module was initially sufficient, but combining layout, gesture state and rendering in the view made them harder to test independently. MVVM separates state management from rendering. Native framework targets enforce the dependency direction. The app links and embeds each framework once; frameworks link their dependencies without embedding them. Local SwiftPM targets had convenient automatic resource management but the native dynamic frameworks now provide explicit resource ownership and runtime boundaries. Static frameworks would require deliberate resource packaging and transitive link configuration; dynamic frameworks introduce a small startup and size cost. No external framework distribution or library evolution is required. Full Clean Architecture with repositories, use cases and a DI container would add complexity here because there are no persistence or network data sources. Concrete value types and initializer injection are sufficient.
 
 ## Layout representation
 
@@ -72,18 +72,16 @@ let palette = PaletteConfiguration(entries: PaletteConfiguration.standard.entrie
 WidgetCanvasView(configuration: palette)
 ```
 
-English is the development and fallback language, with Vietnamese and Japanese also packaged in `WidgetPresentation`. `AppStrings` uses `Bundle.module` and OS language selection. Missing general strings fall back to bundled English; individual palette entries use their configured fallback name. UI and accessibility labels share resources, with a single `%@` placeholder in each widget label format. Extending languages requires corresponding `.lproj` resources, host metadata, resource tests and archive validation.
+English is the development and fallback language, with Vietnamese and Japanese resources in the embedded `WidgetPresentation.framework`. A private framework token lets `AppStrings` locate resources through `Bundle(for:)`; OS language selection remains unchanged. Missing general strings fall back to bundled English; individual palette entries use their configured fallback name. UI and accessibility labels share resources, with a single `%@` placeholder in each widget label format. Extending languages requires corresponding `.lproj` resources, host metadata, resource tests and archive validation.
 
 Deletion or moving existing widgets can be additional pure operations with explicit collapse and canonicalization rules, then commit a new history snapshot. Persistent storage could use a versioned encoding of tree and widget values validated at the app boundary, with retention and write guarantees chosen when that feature is implemented.
 
 ## Verification and limits
 
-The native unit suite includes 16 Domain, two Configuration and 18 Presentation tests (geometry, drag state, bundled strings and public-module composition). Five app UI tests independently exercise a six-widget nested layout and outside release, landscape rotation, rapid release and rollback, a paged 29-color palette in Vietnamese and a Japanese launch and drag. The fixture launch argument exists only in Debug builds.
+The three native app-hosted unit test targets are `WidgetDomainTests` (16 tests), `WidgetConfigurationTests` (two tests) and `WidgetPresentationTests` (18 tests covering geometry, drag state, bundled strings and public-module composition). They link their relevant frameworks, use the real `WidgetLayout.app` as test host and create no production reverse dependency. Xcode can load the framework from its build-products folder during XCTest. Localization tests check the token bundle identity and compare its localized dictionaries to the actual embedded framework in the test host. Separate standalone launches verify normal app embedding and language selection. Five app UI tests independently exercise a six-widget nested layout and outside release, landscape rotation, rapid release and rollback, a paged 29-color palette in Vietnamese and a Japanese launch and drag. The fixture launch argument exists only in Debug builds.
 
-| Simulator | Package unit tests | App UI tests |
+| Current framework implementation | Unit-only run | Full app scheme |
 | --- | --- | --- |
-| iPhone SE (3rd generation), iOS 17.0 | 36/36 | 5/5 |
-| iPhone 15, iOS 17.4 | 36/36 | 5/5 |
-| iPad (A16), iPadOS 27.2 | 36/36 | 5/5 |
+| iPhone 15, iOS 17.4 | 36/36 | 41/41 (36 unit and five UI tests) |
 
-Each count is from its own local native suite. Debug and Release simulator builds passed, and actual native recordings show the opaque growth, shrink and sibling reflow. Physical-device installation, signed distribution, comprehensive manual VoiceOver and Reduce Motion testing, and multitouch interruption testing remain unverified. History is in memory, and widget deletion and repositioning remain future extensions.
+Debug and Release simulator builds passed, and actual native recordings show the opaque growth, shrink and sibling reflow. Physical-device installation, signed distribution, comprehensive manual VoiceOver and Reduce Motion testing, and multitouch interruption testing remain unverified. History is in memory, and widget deletion and repositioning remain future extensions.

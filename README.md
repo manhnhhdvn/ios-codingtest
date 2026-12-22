@@ -14,7 +14,7 @@ A SwiftUI app for arranging widgets on an adaptive square canvas. Drag colors fr
 
 ## Architecture
 
-The app uses MVVM and three local Swift Package Manager libraries. Domain manages the pure layout model and history, Configuration defines the palette, and Presentation handles geometry, state and SwiftUI rendering.
+The app uses MVVM and three native dynamic Xcode framework targets. Domain manages the pure layout model and history, Configuration defines the palette, and Presentation handles geometry, state and SwiftUI rendering.
 
 ```text
 WidgetLayout -> WidgetPresentation
@@ -29,7 +29,7 @@ See [layout design](docs/design.md) for the model, algorithms, interaction and e
 
 ## Run and test
 
-Use macOS with Xcode and an installed iOS 17 or newer simulator. Swift tools 5.9 or later are required. Local verification used Xcode 27.2. The app has no third-party Swift dependencies. The complete implementation is on `develop`.
+Use macOS with Xcode and an installed iOS 17 or newer simulator. Local verification used Xcode 27.2. The app has no third-party Swift dependencies. The complete implementation is on `develop`.
 
 ```sh
 git clone --branch develop https://github.com/manhnhhdvn/ios-codingtest.git
@@ -42,12 +42,14 @@ xcodebuild build -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-(
-  cd WidgetModules
-  xcodebuild test -scheme WidgetModules-Package \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-    -parallel-testing-enabled NO
-)
+xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
+  -configuration Debug \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+  -parallel-testing-enabled NO \
+  -only-testing:WidgetDomainTests \
+  -only-testing:WidgetConfigurationTests \
+  -only-testing:WidgetPresentationTests \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
 xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -configuration Debug \
@@ -55,11 +57,11 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-You can also open `WidgetLayout.xcodeproj` in Xcode and run the shared `WidgetLayout` scheme. Local verification passed 36 unit tests and five UI tests in separate runs on iOS 17.0, iOS 17.4 and iPadOS 27.2 simulators.
+The filtered command runs 36 framework unit tests hosted by the app; the full shared `WidgetLayout` scheme runs all 41 native tests (36 unit and five UI). Local verification of the framework migration passed both runs on an iPhone 15 simulator with iOS 17.4.
 
 ## CI and archive
 
-- [CI workflow](.github/workflows/ci.yml) runs package tests and builds the Debug simulator app when a same-repository `develop` to `main` PR is opened.
+- [CI workflow](.github/workflows/ci.yml) runs framework unit tests and builds the Debug simulator app when a same-repository `develop` to `main` PR is opened.
 - [Archive workflow](.github/workflows/archive.yml) builds and validates an unsigned iOS Release archive after that PR is merged, then retains the compressed artifact for one day.
 
 The local equivalents passed. Hosted runs, artifact upload and final integration into `main` remain pending. See [CI and archive instructions](docs/ci.md) and the optional [offline Secrets Manager mock](tools/mock-secrets/README.md).

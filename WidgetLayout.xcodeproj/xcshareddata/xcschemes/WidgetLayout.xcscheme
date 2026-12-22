@@ -10,6 +10,15 @@
    <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
       <Testables>
          <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A4B3D4359AD8F4C75965F7A5" BuildableName="WidgetDomainTests.xctest" BlueprintName="WidgetDomainTests" ReferencedContainer="container:WidgetLayout.xcodeproj"/>
+         </TestableReference>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="990E847FA5A101CCEE8D3069" BuildableName="WidgetConfigurationTests.xctest" BlueprintName="WidgetConfigurationTests" ReferencedContainer="container:WidgetLayout.xcodeproj"/>
+         </TestableReference>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="1739616E2230B4BB83106D76" BuildableName="WidgetPresentationTests.xctest" BlueprintName="WidgetPresentationTests" ReferencedContainer="container:WidgetLayout.xcodeproj"/>
+         </TestableReference>
+         <TestableReference skipped="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="100000000000000000000032" BuildableName="WidgetLayoutUITests.xctest" BlueprintName="WidgetLayoutUITests" ReferencedContainer="container:WidgetLayout.xcodeproj"/>
          </TestableReference>
       </Testables>

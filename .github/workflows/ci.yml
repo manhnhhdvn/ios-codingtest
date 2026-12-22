@@ -73,14 +73,18 @@ jobs:
               env.write(f"SIMULATOR_UDID={udid}\n")
           PY
 
-      - name: Run package unit tests
-        working-directory: WidgetModules
+      - name: Run framework unit tests
         run: |
           xcodebuild test \
-            -scheme WidgetModules-Package \
+            -project WidgetLayout.xcodeproj \
+            -scheme WidgetLayout \
+            -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
-            -derivedDataPath "$RUNNER_TEMP/package-derived-data" \
+            -derivedDataPath "$RUNNER_TEMP/unit-derived-data" \
             -parallel-testing-enabled NO \
+            -only-testing:WidgetDomainTests \
+            -only-testing:WidgetConfigurationTests \
+            -only-testing:WidgetPresentationTests \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
       - name: Build app for simulator
