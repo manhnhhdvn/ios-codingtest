@@ -216,6 +216,189 @@ final class WidgetCanvasUITests: XCTestCase {
         add(placed)
     }
 
+    func testDeleteRepeatedColorAndNestedReflowThenDismissAndDrag() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let canvas = app.otherElements["widget-canvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        let bounds = canvas.frame
+
+        drag("skyBlue", in: app, to: canvas, x: 0.5, y: 0.5)
+        let original = tiles(in: app, named: "Sky Blue").firstMatch.identifier
+        drag("hotPink", in: app, to: canvas, x: 0.95, y: 0.5)
+        drag("brightYellow", in: app, to: canvas, x: 0.75, y: 0.9)
+        drag("limeGreen", in: app, to: canvas, x: 0.75, y: 0.51)
+        drag("vibrantOrange", in: app, to: canvas, x: 0.53, y: 0.5)
+        drag("skyBlue", in: app, to: canvas, x: 0.77, y: 0.5)
+
+        let second = tiles(in: app, named: "Sky Blue")
+            .matching(NSPredicate(format: "identifier != %@", original)).firstMatch.identifier
+        let orange = tiles(in: app, named: "Vibrant Orange").firstMatch.identifier
+        let green = tiles(in: app, named: "Lime Green").firstMatch
+        holdTile(app.descendants(matching: .any)[second])
+        assertDeleteControls(in: app, count: 6)
+        attachScreenshot("Delete controls on the six-widget layout")
+
+        deleteButton(second, in: app).tap()
+        XCTAssertFalse(app.descendants(matching: .any)[second].exists)
+        XCTAssertTrue(app.descendants(matching: .any)[original].exists)
+        assertDeleteControls(in: app, count: 5)
+        assertFrame(green, in: bounds, x: 0.75, y: 1.0 / 3, width: 0.25, height: 1.0 / 3)
+        deleteButton(orange, in: app).tap()
+        assertDeleteControls(in: app, count: 4)
+        assertFrame(green, in: bounds, x: 0.5, y: 1.0 / 3, width: 0.5, height: 1.0 / 3)
+        attachScreenshot("Nested removal and collapsed group")
+
+        green.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8)).tap()
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+        holdTile(green)
+        assertDeleteControls(in: app, count: 4)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+
+        holdTile(green)
+        assertDeleteControls(in: app, count: 4)
+        let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        app.buttons["palette-hotPink"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: outside)
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+        XCTAssertEqual(allTiles(in: app).count, 4)
+        holdTile(green)
+        drag("skyBlue", in: app, to: canvas, x: 0.75, y: 0.5)
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+        XCTAssertEqual(allTiles(in: app).count, 5)
+    }
+
+    func testDenseDeleteTargetsStayContainedThroughRotation() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let canvas = app.otherElements["widget-canvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        drag("skyBlue", in: app, to: canvas, x: 0.5, y: 0.5)
+        for _ in 1..<12 {
+            drag("skyBlue", in: app, to: canvas, x: 0.999, y: 0.5)
+        }
+        let sorted = allTiles(in: app).allElementsBoundByIndex.sorted { $0.frame.minX < $1.frame.minX }
+        XCTAssertEqual(sorted.count, 12)
+        let victim = sorted[5].identifier
+        let neighbors = Set(sorted.map(\.identifier)).subtracting([victim])
+        holdTile(sorted[5])
+        assertDeleteControls(in: app, count: 12)
+        holdTile(sorted[6])
+        assertDeleteControls(in: app, count: 12)
+        attachScreenshot("Dense portrait delete controls")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let rotated = NSPredicate { _, _ in app.frame.width > app.frame.height }
+        expectation(for: rotated, evaluatedWith: nil)
+        waitForExpectations(timeout: 5)
+        assertDeleteControls(in: app, count: 12)
+        attachScreenshot("Dense landscape delete controls")
+        deleteButton(victim, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(app.descendants(matching: .any)[victim].exists)
+        XCTAssertEqual(Set(allTiles(in: app).allElementsBoundByIndex.map(\.identifier)), neighbors)
+        assertDeleteControls(in: app, count: 11)
+        let bounds = canvas.frame
+        let survivors = allTiles(in: app).allElementsBoundByIndex.sorted { $0.frame.minX < $1.frame.minX }
+        for (index, tile) in survivors.enumerated() {
+            assertFrame(tile, in: bounds, x: CGFloat(index) / 11, y: 0, width: 1.0 / 11, height: 1)
+        }
+        attachScreenshot("Dense landscape after deleting only the selected tile")
+
+        // Split one narrow column vertically until the smallest tile is almost square.
+        for _ in 1..<12 {
+            drag("hotPink", in: app, to: canvas, x: 0.5 / 11, y: 0.999)
+        }
+        XCTAssertEqual(allTiles(in: app).count, 22)
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+        guard let tiny = tiles(in: app, named: "Hot Pink").allElementsBoundByIndex
+            .max(by: { $0.frame.minY < $1.frame.minY }) else {
+            return XCTFail("Missing minimum-height widget")
+        }
+        let tinyID = tiny.identifier
+        holdTile(tiny)
+        XCTAssertTrue(tiny.exists)
+        assertDeleteControls(in: app, count: 22)
+        attachScreenshot("Tiny committed tile survives long press when its X appears")
+        let remainingIDs = Set(allTiles(in: app).allElementsBoundByIndex.map(\.identifier)).subtracting([tinyID])
+        deleteButton(tinyID, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertEqual(Set(allTiles(in: app).allElementsBoundByIndex.map(\.identifier)), remainingIDs)
+        assertDeleteControls(in: app, count: 21)
+    }
+
+    func testJapaneseDeleteLabelAndLastRemovalAfterRapidPlacement() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        app.launch()
+        let canvas = app.otherElements["widget-canvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        let blue = app.buttons["palette-skyBlue"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let bottom = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        blue.press(forDuration: 0.01, thenDragTo: bottom, withVelocity: .fast, thenHoldForDuration: 0)
+        let tile = allTiles(in: app).firstMatch
+        let id = tile.identifier
+        holdTile(tile)
+        assertDeleteControls(in: app, count: 1)
+        let button = deleteButton(id, in: app)
+        XCTAssertEqual(button.label, "空色のウィジェットを削除")
+        attachScreenshot("Japanese delete control")
+        button.tap()
+        XCTAssertEqual(allTiles(in: app).count, 0)
+        XCTAssertEqual(deleteControls(in: app).count, 0)
+        XCTAssertTrue(app.staticTexts["こんにちは！"].exists)
+    }
+
+    private func allTiles(in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "widget-"))
+            .matching(NSPredicate(format: "identifier != %@", "widget-canvas"))
+    }
+
+    private func deleteControls(in app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "delete-widget-"))
+    }
+
+    private func deleteButton(_ tileID: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons["delete-\(tileID)"]
+    }
+
+    private func holdTile(_ tile: XCUIElement) {
+        tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.65)
+    }
+
+    private func assertDeleteControls(in app: XCUIApplication, count: Int,
+                                      file: StaticString = #filePath, line: UInt = #line) {
+        let tiles = allTiles(in: app).allElementsBoundByIndex
+        XCTAssertEqual(tiles.count, count, file: file, line: line)
+        XCTAssertEqual(deleteControls(in: app).count, count, file: file, line: line)
+        var frames: [CGRect] = []
+        for tile in tiles {
+            let button = deleteButton(tile.identifier, in: app)
+            XCTAssertTrue(button.exists, file: file, line: line)
+            let frame = button.frame
+            let bounds = tile.frame
+            let side = min(44, bounds.width, bounds.height)
+            XCTAssertEqual(frame.width, side, accuracy: 2, file: file, line: line)
+            XCTAssertEqual(frame.height, side, accuracy: 2, file: file, line: line)
+            XCTAssertEqual(frame.maxX, bounds.maxX, accuracy: 2, file: file, line: line)
+            XCTAssertEqual(frame.minY, bounds.minY, accuracy: 2, file: file, line: line)
+            for previous in frames {
+                let overlap = frame.intersection(previous)
+                XCTAssertTrue(overlap.isNull || overlap.width <= 1 || overlap.height <= 1,
+                              file: file, line: line)
+            }
+            frames.append(frame)
+        }
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     private func drag(_ color: String, in app: XCUIApplication, to canvas: XCUIElement,
                       x: CGFloat, y: CGFloat) {
         let source = app.buttons["palette-\(color)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

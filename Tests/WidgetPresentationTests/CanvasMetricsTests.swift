@@ -4,6 +4,16 @@ import XCTest
 @testable import WidgetPresentation
 
 final class CanvasMetricsTests: XCTestCase {
+    func testDeleteControlStaysInsideShorterTileDimension() {
+        for (size, expected) in [
+            (CGSize(width: 100, height: 60), CGFloat(44)),
+            (CGSize(width: 28, height: 100), CGFloat(28)),
+            (CGSize(width: 100, height: 14.5), CGFloat(14.5))
+        ] {
+            XCTAssertEqual(CanvasMetrics.deleteControlSide(in: size), expected)
+        }
+    }
+
     func testPaletteAndSquareShareGeometryAcrossAvailableSizes() {
         let sizes = [
             CGSize(width: 320, height: 548),

@@ -281,6 +281,147 @@ final class CanvasViewModelTests: XCTestCase {
         XCTAssertNil(model.session)
     }
 
+    @MainActor
+    func testEditModeOnlyAcceptsCommittedIdentityAndSuccessiveDeletion() throws {
+        let model = CanvasViewModel(configuration: .standard)
+        let initialMode = model.mode
+        model.hold(id: UUID(), generation: initialMode.generation)
+        XCTAssertEqual(model.mode, initialMode)
+        model.activate(entryAt: 0, in: metrics)
+        let first = try XCTUnwrap(model.presentation(in: metrics).items.first?.id)
+        model.activate(entryAt: 0, in: metrics)
+        let before = model.layout
+        let items = model.presentation(in: metrics).items
+        let second = try XCTUnwrap(items.first { $0.id != first }?.id)
+        let browsing = model.mode
+        XCTAssertFalse(model.delete(id: first, generation: browsing.generation))
+        model.hold(id: first, generation: initialMode.generation)
+        XCTAssertEqual(model.mode, browsing)
+        model.hold(id: first, generation: browsing.generation)
+        let editing = model.mode
+        XCTAssertTrue(editing.isEditing)
+        XCTAssertNotEqual(editing.generation, browsing.generation)
+        XCTAssertTrue(model.presentation(in: metrics).canInteractWithTiles)
+        model.hold(id: second, generation: editing.generation)
+        XCTAssertEqual(model.mode, editing)
+        XCTAssertFalse(model.delete(id: UUID(), generation: editing.generation))
+        XCTAssertEqual(model.layout, before)
+        XCTAssertTrue(model.delete(id: second, generation: editing.generation))
+        XCTAssertEqual(model.presentation(in: metrics).items.map(\.id), [first])
+        XCTAssertEqual(model.mode, editing)
+        XCTAssertTrue(model.delete(id: first, generation: editing.generation))
+        XCTAssertTrue(model.layout.isEmpty)
+        XCTAssertTrue(model.presentation(in: metrics).showGreeting)
+        XCTAssertFalse(model.mode.isEditing)
+        XCTAssertNotEqual(model.mode.generation, editing.generation)
+        XCTAssertTrue(model.undo())
+        XCTAssertEqual(model.presentation(in: metrics).items.map(\.id), [first])
+        XCTAssertTrue(model.undo())
+        XCTAssertEqual(model.layout, before)
+        XCTAssertTrue(model.redo())
+        XCTAssertTrue(model.redo())
+        XCTAssertTrue(model.layout.isEmpty)
+    }
+
+    @MainActor
+    func testStaleEditingCallbacksCannotDeleteRestoredWidgetOrDismissNewMode() throws {
+        let model = CanvasViewModel(configuration: .standard)
+        model.activate(entryAt: 0, in: metrics)
+        let first = try XCTUnwrap(model.presentation(in: metrics).items.first?.id)
+        model.hold(id: first, generation: model.mode.generation)
+        let a = model.mode.generation
+        model.dismiss(generation: a)
+        model.hold(id: first, generation: model.mode.generation)
+        let b = model.mode
+        model.hold(id: first, generation: a)
+        model.dismiss(generation: a)
+        XCTAssertFalse(model.delete(id: first, generation: a))
+        XCTAssertEqual(model.mode, b)
+        XCTAssertTrue(model.delete(id: first, generation: b.generation))
+        XCTAssertTrue(model.undo())
+        XCTAssertTrue(model.canRedo)
+        model.hold(id: first, generation: model.mode.generation)
+        let c = model.mode
+        model.dismiss(generation: b.generation)
+        XCTAssertFalse(model.delete(id: first, generation: b.generation))
+        XCTAssertEqual(model.mode, c)
+        XCTAssertTrue(model.canRedo)
+        XCTAssertTrue(model.redo())
+        XCTAssertTrue(model.layout.isEmpty)
+        XCTAssertFalse(model.mode.isEditing)
+    }
+
+    @MainActor
+    func testPaletteAndMatchingDragEventsRotateGenerationWithoutStaleMutation() throws {
+        let model = CanvasViewModel(configuration: .standard)
+        model.activate(entryAt: 0, in: metrics)
+        let first = try XCTUnwrap(model.presentation(in: metrics).items.first?.id)
+        model.hold(id: first, generation: model.mode.generation)
+        let edit = model.mode
+        let source = center(metrics.slots[1].rect)
+        let token = UUID()
+        XCTAssertFalse(model.begin(token: token, at: .zero, location: source, in: metrics))
+        XCTAssertEqual(model.mode, edit)
+        XCTAssertTrue(model.begin(token: token, at: source, location: source, in: metrics))
+        let dragging = model.mode
+        XCTAssertFalse(dragging.isEditing)
+        XCTAssertNotEqual(dragging, edit)
+        XCTAssertFalse(model.presentation(in: metrics).canInteractWithTiles)
+        model.hold(id: first, generation: dragging.generation)
+        model.dismiss(generation: edit.generation)
+        XCTAssertFalse(model.delete(id: first, generation: edit.generation))
+        model.move(token: token, to: center(metrics.canvas))
+        model.cancel(token: UUID())
+        XCTAssertFalse(model.end(token: UUID(), at: source, in: metrics))
+        XCTAssertEqual(model.mode, dragging)
+        model.cancel(token: token)
+        let canceled = model.mode
+        XCTAssertNotEqual(canceled, dragging)
+        model.hold(id: first, generation: dragging.generation)
+        XCTAssertEqual(model.mode, canceled)
+        model.hold(id: first, generation: canceled.generation)
+        let reentered = model.mode
+        model.cancel(token: token)
+        XCTAssertFalse(model.end(token: token, at: source, in: metrics))
+        XCTAssertFalse(model.delete(id: first, generation: edit.generation))
+        model.hold(id: first, generation: edit.generation)
+        model.dismiss(generation: edit.generation)
+        XCTAssertEqual(model.mode, reentered)
+        model.activate(entryAt: 1, in: metrics)
+        XCTAssertFalse(model.mode.isEditing)
+        XCTAssertEqual(model.presentation(in: metrics).items.count, 2)
+        XCTAssertNotEqual(model.mode, reentered)
+    }
+
+    @MainActor
+    func testHistoryNavigationAndMatchedDropInvalidateEditingAndBrowsingTokens() throws {
+        let model = CanvasViewModel(configuration: .standard)
+        let source = center(metrics.slots[0].rect)
+        let token = UUID()
+        let browsing = model.mode
+        XCTAssertTrue(model.begin(token: token, at: source, location: source, in: metrics))
+        let drag = model.mode
+        XCTAssertTrue(model.end(token: token, at: center(metrics.canvas), in: metrics))
+        let first = try XCTUnwrap(model.presentation(in: metrics).items.first?.id)
+        XCTAssertNotEqual(model.mode, drag)
+        model.hold(id: first, generation: browsing.generation)
+        XCTAssertFalse(model.mode.isEditing)
+        model.hold(id: first, generation: model.mode.generation)
+        let editing = model.mode
+        XCTAssertFalse(model.redo())
+        XCTAssertFalse(model.mode.isEditing)
+        XCTAssertNotEqual(model.mode, editing)
+        model.hold(id: first, generation: model.mode.generation)
+        XCTAssertTrue(model.reset())
+        XCTAssertTrue(model.undo())
+        model.hold(id: first, generation: model.mode.generation)
+        let restored = model.mode
+        XCTAssertFalse(model.delete(id: first, generation: editing.generation))
+        model.dismiss(generation: editing.generation)
+        XCTAssertEqual(model.mode, restored)
+        XCTAssertTrue(model.canRedo)
+    }
+
     private func center(_ rect: CGRect) -> CGPoint {
         CGPoint(x: rect.midX, y: rect.midY)
     }

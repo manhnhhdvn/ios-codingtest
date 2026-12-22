@@ -28,7 +28,8 @@ final class LocalizationTests: XCTestCase {
         let keys = [
             "greeting.title", "greeting.full", "greeting.compact", "greeting.emptyPalette",
             "greeting.paletteUnavailable", "canvas.label", "palette.label", "palette.hint",
-            "palette.previous", "palette.next", "widget.label"
+            "palette.previous", "palette.next", "widget.label",
+            "widget.showDeleteControls", "widget.hideDeleteControls", "widget.delete"
         ]
         for key in keys {
             XCTAssertNotEqual(english.text(key), key)
@@ -49,6 +50,9 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(english.widgetLabel(for: entries[0]), "Sky Blue widget")
         XCTAssertEqual(vietnamese.widgetLabel(for: entries[0]), "Tiện ích Xanh da trời")
         XCTAssertEqual(japanese.widgetLabel(for: entries[0]), "空色のウィジェット")
+        XCTAssertEqual(english.deleteLabel(for: english.widgetLabel(for: entries[0])), "Delete Sky Blue widget")
+        XCTAssertEqual(vietnamese.deleteLabel(for: vietnamese.widgetLabel(for: entries[0])), "Xóa Tiện ích Xanh da trời")
+        XCTAssertEqual(japanese.deleteLabel(for: japanese.widgetLabel(for: entries[0])), "空色のウィジェットを削除")
         XCTAssertEqual(japanese.text("greeting.title"), "こんにちは！")
         XCTAssertEqual(japanese.text("canvas.label"), "ウィジェットのキャンバス")
         XCTAssertEqual(japanese.text("palette.label"), "ウィジェット用の色パレット")
@@ -68,10 +72,11 @@ final class LocalizationTests: XCTestCase {
         let generalKeys = [
             "greeting.title", "greeting.full", "greeting.compact", "greeting.emptyPalette",
             "greeting.paletteUnavailable", "canvas.label", "palette.label", "palette.hint",
-            "palette.previous", "palette.next", "widget.label"
+            "palette.previous", "palette.next", "widget.label",
+            "widget.showDeleteControls", "widget.hideDeleteControls", "widget.delete"
         ]
         let expectedKeys = Set(generalKeys + PaletteConfiguration.standard.entries.map(\.nameKey))
-        XCTAssertEqual(expectedKeys.count, 16)
+        XCTAssertEqual(expectedKeys.count, 19)
         let embeddedBundle = try embeddedPresentationBundle()
 
         for language in ["en", "vi", "ja"] {
@@ -91,9 +96,11 @@ final class LocalizationTests: XCTestCase {
                 XCTAssertFalse(value.isEmpty, "\(language): \(key)")
                 XCTAssertNotEqual(value, key, language)
             }
-            let format = try XCTUnwrap(dictionary["widget.label"])
-            XCTAssertEqual(format.components(separatedBy: "%@").count, 2, language)
-            XCTAssertFalse(format.replacingOccurrences(of: "%@", with: "").contains("%"), language)
+            for key in ["widget.label", "widget.delete"] {
+                let format = try XCTUnwrap(dictionary[key])
+                XCTAssertEqual(format.components(separatedBy: "%@").count, 2, language)
+                XCTAssertFalse(format.replacingOccurrences(of: "%@", with: "").contains("%"), language)
+            }
         }
     }
 
@@ -123,6 +130,9 @@ final class LocalizationTests: XCTestCase {
             XCTAssertEqual(strings.text("greeting.full"), english.text("greeting.full"))
             XCTAssertEqual(strings.text("widget.label"), "%@ widget")
             XCTAssertEqual(strings.widgetLabel(for: entry), "\(partial.color) widget")
+            XCTAssertEqual(strings.deleteLabel(for: strings.widgetLabel(for: entry)), "Delete \(partial.color) widget")
+            XCTAssertEqual(strings.text("widget.showDeleteControls"), english.text("widget.showDeleteControls"))
+            XCTAssertEqual(strings.text("widget.hideDeleteControls"), english.text("widget.hideDeleteControls"))
             XCTAssertEqual(strings.name(for: PaletteConfiguration.standard.entries[1]), "Hot Pink")
         }
     }

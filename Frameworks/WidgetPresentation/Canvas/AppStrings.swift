@@ -23,6 +23,10 @@ struct AppStrings {
         bundle.localizedString(forKey: entry.nameKey, value: entry.fallbackName, table: nil)
     }
 
+    func deleteLabel(for widgetLabel: String) -> String {
+        String(format: text("widget.delete"), widgetLabel)
+    }
+
     func widgetLabel(for entry: PaletteEntry) -> String {
         String(format: text("widget.label"), name(for: entry))
     }

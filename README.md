@@ -9,6 +9,7 @@ A SwiftUI app for arranging widgets on an adaptive square canvas. Drag colors fr
 ## Features
 
 - Live drop previews, rollback on outside release, nested equal subdivisions and reusable colors.
+- Hold any placed widget to show delete controls on every widget. Tap X to remove one, or tap a widget body/background to dismiss.
 - Adaptive canvas, 50 pt color controls and pagination for larger palettes.
 - English, Vietnamese and Japanese localization, accessibility labels, Dynamic Type and Reduce Motion support.
 
@@ -57,7 +58,7 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-The filtered command runs 36 framework unit tests hosted by the app; the full shared `WidgetLayout` scheme runs all 41 native tests (36 unit and five UI). Local verification of the framework migration passed both runs on an iPhone 15 simulator with iOS 17.4.
+The filtered command runs 47 framework unit tests hosted by the app. The full shared `WidgetLayout` scheme runs all 55 native tests (47 unit and eight UI). Both local runs passed on an iPhone 15 simulator with iOS 17.4.
 
 ## CI and archive
 

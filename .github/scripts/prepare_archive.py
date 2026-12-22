@@ -193,15 +193,16 @@ def validate_archive(archive):
         validate_binary(framework, framework / module, sdk, module)
 
     expected_keys = set(read_strings(SOURCE_RESOURCES / "en.lproj/Localizable.strings"))
-    require(len(expected_keys) == 16, "Wrong number of localization keys")
+    require(len(expected_keys) == 19, "Wrong number of localization keys")
     for locale in LOCALES:
         relative = Path(f"{locale}.lproj/Localizable.strings")
         strings = read_strings(bundle / relative)
         require(strings == read_strings(SOURCE_RESOURCES / relative), "Bundled translation differs from source")
         require(set(strings) == expected_keys, "Localization keys differ by language")
-        widget_format = strings["widget.label"]
-        require(widget_format.count("%@") == 1 and "%" not in widget_format.replace("%@", ""),
-                "Invalid localized widget label format")
+        for key in ("widget.label", "widget.delete"):
+            widget_format = strings[key]
+            require(widget_format.count("%@") == 1 and "%" not in widget_format.replace("%@", ""),
+                    "Invalid localized widget label format")
         content = json.dumps(strings, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
         print(f"Verified {locale} localization SHA256: {hashlib.sha256(content).hexdigest()}")
 

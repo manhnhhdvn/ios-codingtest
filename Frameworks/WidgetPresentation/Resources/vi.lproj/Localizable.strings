@@ -14,3 +14,6 @@
 "palette.limeGreen" = "Xanh chanh";
 "palette.vibrantOrange" = "Cam tươi";
 "widget.label" = "Tiện ích %@";
+"widget.showDeleteControls" = "Hiện nút xóa";
+"widget.hideDeleteControls" = "Ẩn nút xóa";
+"widget.delete" = "Xóa %@";

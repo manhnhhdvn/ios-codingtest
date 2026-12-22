@@ -10,6 +10,10 @@ struct PaletteSlot: Identifiable, Equatable {
 
 struct CanvasMetrics: Equatable {
     static let controlDiameter: CGFloat = 50
+
+    static func deleteControlSide(in size: CGSize) -> CGFloat {
+        min(44, size.width, size.height)
+    }
     private static let paletteHeight: CGFloat = 66
     private static let pageButtonSize: CGFloat = 44
 

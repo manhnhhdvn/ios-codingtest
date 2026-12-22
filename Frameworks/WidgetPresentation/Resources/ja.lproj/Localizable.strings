@@ -14,3 +14,6 @@
 "palette.limeGreen" = "黄緑色";
 "palette.vibrantOrange" = "鮮やかなオレンジ";
 "widget.label" = "%@のウィジェット";
+"widget.showDeleteControls" = "削除ボタンを表示";
+"widget.hideDeleteControls" = "削除ボタンを隠す";
+"widget.delete" = "%@を削除";

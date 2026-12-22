@@ -8,7 +8,7 @@ A single Model-View module was initially sufficient, but combining layout, gestu
 
 ## Layout representation
 
-`WidgetLayout` stores an optional ordered recursive tree. Each leaf has an immutable `Widget` containing its own UUID and captured `WidgetColor`. Each group has at least two children sharing equal space along a horizontal or vertical axis. Adjacent group levels alternate axes.
+`WidgetLayout` stores an optional ordered recursive tree. Each leaf has an immutable `Widget` containing its own UUID and captured `WidgetColor`. Each group has at least two children sharing equal space along a horizontal or vertical axis. Insertion-only trees have alternating group axes. Deletion may expose adjacent groups with the same axis, preserving their distinct equal-space allocations.
 
 A flat rectangle array does not retain nesting relationships. Repeated equal splits in a binary tree cannot represent equal thirds directly. The ordered n-ary partition tree retains relationships and supports equal redistribution when a sibling is inserted, including resizing descendants.
 
@@ -44,6 +44,10 @@ Valid frames cover the entire canvas with disjoint interiors and no gaps. Empty 
 
 `CanvasMetrics` checks real inclusive canvas bounds before normalizing and clamps roundoff only for inside points. Presentation also rejects an otherwise valid drop whose frames are unrepresentable on the actual canvas.
 
+## Pure removal
+
+`removing(id:)` returns a new layout by UUID. Unknown IDs leave the value unchanged. Removing a leaf preserves the order and identity of surviving siblings and collapses a unary group into its remaining child. The last deletion produces an empty tree. Surviving extents cannot shrink because a partition has fewer siblings or retains the same enclosing rectangle. Adjacent same-axis groups revealed by collapse keep their own equal partitions. Flattening these groups would change unrelated branch weights and could violate the 1/12 minimum.
+
 ## Interaction and adaptive geometry
 
 The centered square fits the safe-area width and height left above the palette. The same metrics drive visual placement and hit testing. The five default colors (Sky Blue, Hot Pink, Bright Yellow, Lime Green and Vibrant Orange) use 50 pt circles and adaptive spacing. Larger configurations page using 44 pt navigation buttons. An empty palette frees its reserved space, which can enlarge the canvas. Unavailable geometry hides the controls.
@@ -52,9 +56,11 @@ The centered square fits the safe-area width and height left above the palette. 
 
 The same opaque shape is retained from floating circle to preview and committed tile. Geometry changes animate over approximately 0.2 seconds, including sibling reflow and corners changing to 36 pt. The active shadow is black at 50% opacity, radius 10 and vertical offset 2 pt. The greeting remains behind the active shape until placement. Floating motion tracks the touch directly and Reduce Motion disables placement animation. The greeting supports Dynamic Type, and accessibility labels are localized. Assistive activation uses the same placement logic at the canvas center.
 
+A long press on a committed tile enters deletion mode. X controls appear on all committed tiles. Each is a separate button contained within its tile, up to 44 pt in size with an adaptive icon. A tile body or background tap exits. A valid palette drag or assistive placement also exits, and the last deletion restores the greeting. The transparent tile hit layer uses native tap and long-press recognizers with explicit failure precedence. A separate interaction generation binds each gesture and button to its current mode, preventing stale callbacks from deleting or dismissing a later mode. Deletion reflows immediately for reliable hit geometry, while the existing drag animation remains active outside edit mode. Localized named accessibility actions also expose editing and deletion.
+
 ## History and extensions
 
-`LayoutHistory.current` is the sole committed layout. The in-memory history keeps up to 50 previous snapshots with undo, redo and undoable reset. Each accepted placement commits once. Preview, cancellation, rejection and no-op operations preserve redo; a new accepted commit after undo clears it. Navigation cancels the active drag even when movement through history is unavailable. Widget IDs and captured RGB values survive history navigation. These intents are exposed in the ViewModel; the app currently has no history controls.
+`LayoutHistory.current` is the sole committed layout. The in-memory history keeps up to 50 previous snapshots with undo, redo and undoable reset. Each accepted placement or deletion commits once. Preview, cancellation, rejection and no-op operations preserve redo; a new accepted commit after undo clears it. Navigation cancels the active drag and exits deletion mode even when movement through history is unavailable. Widget IDs and captured RGB values survive history navigation. These intents are exposed in the ViewModel; the app currently has no history controls.
 
 The ordered `PaletteConfiguration.standard` list defines stable IDs, `UInt8` RGB channels, localization keys and fallback names. Duplicate IDs retain their first occurrence. Adding or reordering entries does not change rendering or drop selection. For example, inject a new configuration at the app composition root.
 
@@ -72,16 +78,16 @@ let palette = PaletteConfiguration(entries: PaletteConfiguration.standard.entrie
 WidgetCanvasView(configuration: palette)
 ```
 
-English is the development and fallback language, with Vietnamese and Japanese resources in the embedded `WidgetPresentation.framework`. A private framework token lets `AppStrings` locate resources through `Bundle(for:)`; OS language selection remains unchanged. Missing general strings fall back to bundled English; individual palette entries use their configured fallback name. UI and accessibility labels share resources, with a single `%@` placeholder in each widget label format. Extending languages requires corresponding `.lproj` resources, host metadata, resource tests and archive validation.
+English is the development and fallback language, with Vietnamese and Japanese resources in the embedded `WidgetPresentation.framework`. A private framework token lets `AppStrings` locate resources through `Bundle(for:)`; OS language selection remains unchanged. Missing general strings fall back to bundled English; individual palette entries use their configured fallback name. UI and accessibility labels share resources, with a single `%@` placeholder in each widget and deletion label format. Extending languages requires corresponding `.lproj` resources, host metadata, resource tests and archive validation.
 
-Deletion or moving existing widgets can be additional pure operations with explicit collapse and canonicalization rules, then commit a new history snapshot. Persistent storage could use a versioned encoding of tree and widget values validated at the app boundary, with retention and write guarantees chosen when that feature is implemented.
+Moving existing widgets could be an additional pure operation with explicit partition rules and a new history snapshot. Persistent storage could use a versioned encoding of tree and widget values validated at the app boundary, with retention and write guarantees chosen when that feature is implemented.
 
 ## Verification and limits
 
-The three native app-hosted unit test targets are `WidgetDomainTests` (16 tests), `WidgetConfigurationTests` (two tests) and `WidgetPresentationTests` (18 tests covering geometry, drag state, bundled strings and public-module composition). They link their relevant frameworks, use the real `WidgetLayout.app` as test host and create no production reverse dependency. Xcode can load the framework from its build-products folder during XCTest. Localization tests check the token bundle identity and compare its localized dictionaries to the actual embedded framework in the test host. Separate standalone launches verify normal app embedding and language selection. Five app UI tests independently exercise a six-widget nested layout and outside release, landscape rotation, rapid release and rollback, a paged 29-color palette in Vietnamese and a Japanese launch and drag. The fixture launch argument exists only in Debug builds.
+The three native app-hosted unit test targets are `WidgetDomainTests` (22 tests), `WidgetConfigurationTests` (two tests) and `WidgetPresentationTests` (23 tests covering geometry, drag state, bundled strings and public-module composition). They link their relevant frameworks, use the real `WidgetLayout.app` as test host and create no production reverse dependency. Xcode can load the framework from its build-products folder during XCTest. Localization tests check the token bundle identity and compare its localized dictionaries to the actual embedded framework in the test host. Separate standalone launches verify normal app embedding and language selection. Eight app UI tests independently exercise a six-widget nested layout and outside release, landscape rotation, rapid release and rollback, a paged 29-color palette in Vietnamese, a Japanese launch and drag, repeated-color deletion and nested collapse, dense compact and rotated deletion targets, and Japanese deletion after rapid placement. The fixture launch argument exists only in Debug builds.
 
 | Current framework implementation | Unit-only run | Full app scheme |
 | --- | --- | --- |
-| iPhone 15, iOS 17.4 | 36/36 | 41/41 (36 unit and five UI tests) |
+| iPhone 15, iOS 17.4 | 47/47 | 55/55 (47 unit and eight UI tests) |
 
-Debug and Release simulator builds passed, and actual native recordings show the opaque growth, shrink and sibling reflow. Physical-device installation, signed distribution, comprehensive manual VoiceOver and Reduce Motion testing, and multitouch interruption testing remain unverified. History is in memory, and widget deletion and repositioning remain future extensions.
+Debug and Release simulator builds passed, and actual native recordings show the opaque growth, shrink and sibling reflow. Physical-device installation, signed distribution, comprehensive manual VoiceOver and Reduce Motion testing, and multitouch interruption testing remain unverified. History is in memory, and widget repositioning remains a future extension.

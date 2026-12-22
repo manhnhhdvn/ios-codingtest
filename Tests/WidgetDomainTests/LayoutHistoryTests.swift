@@ -45,6 +45,28 @@ final class LayoutHistoryTests: XCTestCase {
         XCTAssertEqual(history.current, second)
     }
 
+    func testDeletionHistoryPreservesIdentityAndNoOpKeepsRedo() {
+        var history = LayoutHistory()
+        let first = Widget(id: UUID(), color: .skyBlue)
+        let second = Widget(id: UUID(), color: .skyBlue)
+        let initial = history.current.dropping(first, at: .zero)
+            .dropping(second, at: CGPoint(x: 1, y: 0.5))
+        XCTAssertTrue(history.commit(initial))
+        let removed = initial.removing(id: second.id)
+        XCTAssertTrue(history.commit(removed))
+        XCTAssertTrue(history.undo())
+        XCTAssertEqual(history.current, initial)
+        XCTAssertFalse(history.commit(initial.removing(id: UUID())))
+        XCTAssertTrue(history.canRedo)
+        XCTAssertTrue(history.redo())
+        XCTAssertEqual(history.current, removed)
+        XCTAssertTrue(history.undo())
+        let branch = initial.removing(id: first.id)
+        XCTAssertTrue(history.commit(branch))
+        XCTAssertFalse(history.canRedo)
+        XCTAssertEqual(history.current.frames(in: CGRect(x: 0, y: 0, width: 1, height: 1)).map(\.widget), [second])
+    }
+
     func testHistoryRetainsOnlyLatestFiftyPreviousSnapshots() {
         var history = LayoutHistory()
         var snapshots = [history.current]
