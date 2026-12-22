@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "WidgetModules",
+    defaultLocalization: "en",
     platforms: [.iOS(.v17)],
     products: [
         .library(name: "WidgetDomain", targets: ["WidgetDomain"]),
@@ -14,7 +15,8 @@ let package = Package(
         .testTarget(name: "WidgetDomainTests", dependencies: ["WidgetDomain"]),
         .target(name: "WidgetConfiguration", dependencies: ["WidgetDomain"]),
         .testTarget(name: "WidgetConfigurationTests", dependencies: ["WidgetDomain", "WidgetConfiguration"]),
-        .target(name: "WidgetPresentation", dependencies: ["WidgetDomain", "WidgetConfiguration"]),
+        .target(name: "WidgetPresentation", dependencies: ["WidgetDomain", "WidgetConfiguration"],
+                resources: [.process("Resources")]),
         .testTarget(name: "WidgetPresentationTests", dependencies: ["WidgetDomain", "WidgetConfiguration", "WidgetPresentation"])
     ]
 )

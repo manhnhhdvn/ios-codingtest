@@ -1,0 +1,16 @@
+"greeting.title" = "Hi!";
+"greeting.full" = "Drag a color into the canvas to make it your own.";
+"greeting.compact" = "Drag colors here.";
+"greeting.emptyPalette" = "No colors available.";
+"greeting.paletteUnavailable" = "Make more room to show the colors.";
+"canvas.label" = "Widget canvas";
+"palette.label" = "Widget palette";
+"palette.hint" = "Drag into the canvas or activate to place at its center.";
+"palette.previous" = "Previous colors";
+"palette.next" = "Next colors";
+"palette.skyBlue" = "Sky Blue";
+"palette.hotPink" = "Hot Pink";
+"palette.brightYellow" = "Bright Yellow";
+"palette.limeGreen" = "Lime Green";
+"palette.vibrantOrange" = "Vibrant Orange";
+"widget.label" = "%@ widget";
