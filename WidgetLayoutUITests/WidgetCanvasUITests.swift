@@ -128,20 +128,20 @@ final class WidgetCanvasUITests: XCTestCase {
                     x: 0.5, y: 0, width: 0.5, height: 1)
     }
 
-    func testExtendedPalettePagesAndEnglishLocalization() {
+    func testExtendedPalettePagesAndVietnameseLocalization() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "--ui-test-extended-palette"]
+        app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "--ui-test-extended-palette"]
         app.launch()
         let canvas = app.otherElements["widget-canvas"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
-        XCTAssertEqual(canvas.label, "Widget canvas")
-        XCTAssertTrue(app.staticTexts["Hi!"].exists)
-        XCTAssertEqual(app.buttons["palette-skyBlue"].label, "Sky Blue")
+        XCTAssertEqual(canvas.label, "Khung tiện ích")
+        XCTAssertTrue(app.staticTexts["Xin chào!"].exists)
+        XCTAssertEqual(app.buttons["palette-skyBlue"].label, "Xanh da trời")
 
         let next = app.buttons["palettePage-next"]
         let previous = app.buttons["palettePage-previous"]
         let last = app.buttons["palette-custom-24"]
-        XCTAssertEqual(next.label, "Next colors")
+        XCTAssertEqual(next.label, "Các màu tiếp theo")
         XCTAssertFalse(previous.isEnabled)
         for _ in 0..<12 {
             if last.exists { break }
@@ -159,7 +159,7 @@ final class WidgetCanvasUITests: XCTestCase {
 
         drag("custom-24", in: app, to: canvas, x: 0.5, y: 0.5)
         let tile = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "widget-", "Custom 24 widget")
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "widget-", "Tiện ích Custom 24")
         ).firstMatch
         assertFrame(tile, in: bounds, x: 0, y: 0, width: 1, height: 1)
         previous.tap()
@@ -167,9 +167,53 @@ final class WidgetCanvasUITests: XCTestCase {
         XCTAssertTrue(tile.exists)
 
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = "English custom widget and paged palette"
+        screenshot.name = "Vietnamese custom widget and paged palette"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+    }
+
+    func testJapaneseLocalizationAndNativeDrag() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        app.launch()
+
+        let canvas = app.otherElements["widget-canvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        XCTAssertEqual(canvas.label, "ウィジェットのキャンバス")
+        XCTAssertTrue(app.staticTexts["こんにちは！"].exists)
+        XCTAssertTrue(app.staticTexts["色をキャンバスにドラッグして、自由に配置しましょう。"].exists
+                      || app.staticTexts["色をここにドラッグしてください。"].exists)
+        XCTAssertTrue(app.otherElements["ウィジェット用の色パレット"].exists)
+
+        let names = [
+            ("skyBlue", "空色"),
+            ("hotPink", "鮮やかなピンク"),
+            ("brightYellow", "鮮やかな黄色"),
+            ("limeGreen", "黄緑色"),
+            ("vibrantOrange", "鮮やかなオレンジ")
+        ]
+        for (id, name) in names {
+            XCTAssertEqual(app.buttons["palette-\(id)"].label, name)
+        }
+        assertPalette(in: app)
+
+        let initial = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        initial.name = "Japanese greeting and palette"
+        initial.lifetime = .keepAlways
+        add(initial)
+
+        let bounds = canvas.frame
+        drag("skyBlue", in: app, to: canvas, x: 0.5, y: 0.5)
+        let tile = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "widget-", "空色のウィジェット")
+        ).firstMatch
+        assertFrame(tile, in: bounds, x: 0, y: 0, width: 1, height: 1)
+        XCTAssertFalse(app.staticTexts["こんにちは！"].exists)
+
+        let placed = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        placed.name = "Japanese placed widget"
+        placed.lifetime = .keepAlways
+        add(placed)
     }
 
     private func drag(_ color: String, in app: XCUIApplication, to canvas: XCUIElement,

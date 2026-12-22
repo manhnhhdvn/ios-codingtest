@@ -143,7 +143,7 @@
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base);
+			knownRegions = (en, Base, vi, ja);
 			mainGroup = 100000000000000000000020;
 			packageReferences = (
 				300000000000000000000001 /* XCLocalSwiftPackageReference "WidgetModules" */,

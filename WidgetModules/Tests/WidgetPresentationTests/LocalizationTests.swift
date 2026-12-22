@@ -5,10 +5,14 @@ import WidgetConfiguration
 @testable import WidgetPresentation
 
 final class LocalizationTests: XCTestCase {
-    func testBundledEnglishStringsAndCustomFallback() throws {
+    func testBundledEnglishVietnameseAndJapaneseStringsAndCustomFallback() throws {
         let english = try localizedStrings("en")
+        let vietnamese = try localizedStrings("vi")
+        let japanese = try localizedStrings("ja")
         let selected = AppStrings()
         XCTAssertEqual(selected.bundle.bundleURL, AppStrings.resourceBundle.bundleURL)
+        let selectedLanguage = try XCTUnwrap(selected.bundle.preferredLocalizations.first)
+        let expectedSelected = try localizedStrings(selectedLanguage)
         let keys = [
             "greeting.title", "greeting.full", "greeting.compact", "greeting.emptyPalette",
             "greeting.paletteUnavailable", "canvas.label", "palette.label", "palette.hint",
@@ -16,19 +20,36 @@ final class LocalizationTests: XCTestCase {
         ]
         for key in keys {
             XCTAssertNotEqual(english.text(key), key)
-            XCTAssertEqual(selected.text(key), english.text(key))
+            XCTAssertNotEqual(vietnamese.text(key), key)
+            XCTAssertNotEqual(japanese.text(key), key)
+            XCTAssertNotEqual(english.text(key), vietnamese.text(key))
+            XCTAssertNotEqual(english.text(key), japanese.text(key))
+            XCTAssertEqual(selected.text(key), expectedSelected.text(key))
         }
 
         let entries = PaletteConfiguration.standard.entries
         XCTAssertEqual(entries.map { english.name(for: $0) },
                        ["Sky Blue", "Hot Pink", "Bright Yellow", "Lime Green", "Vibrant Orange"])
+        XCTAssertEqual(entries.map { vietnamese.name(for: $0) },
+                       ["Xanh da trời", "Hồng đậm", "Vàng tươi", "Xanh chanh", "Cam tươi"])
+        XCTAssertEqual(entries.map { japanese.name(for: $0) },
+                       ["空色", "鮮やかなピンク", "鮮やかな黄色", "黄緑色", "鮮やかなオレンジ"])
         XCTAssertEqual(english.widgetLabel(for: entries[0]), "Sky Blue widget")
+        XCTAssertEqual(vietnamese.widgetLabel(for: entries[0]), "Tiện ích Xanh da trời")
+        XCTAssertEqual(japanese.widgetLabel(for: entries[0]), "空色のウィジェット")
+        XCTAssertEqual(japanese.text("greeting.title"), "こんにちは！")
+        XCTAssertEqual(japanese.text("canvas.label"), "ウィジェットのキャンバス")
+        XCTAssertEqual(japanese.text("palette.label"), "ウィジェット用の色パレット")
 
         let custom = PaletteEntry(color: WidgetColor(id: "custom", red: 12, green: 45, blue: 67),
                                   nameKey: "palette.custom.missing", fallbackName: "Custom")
         XCTAssertEqual(english.name(for: custom), "Custom")
         XCTAssertEqual(english.widgetLabel(for: custom), "Custom widget")
-        XCTAssertEqual(selected.widgetLabel(for: custom), "Custom widget")
+        XCTAssertEqual(selected.widgetLabel(for: custom), expectedSelected.widgetLabel(for: custom))
+        XCTAssertEqual(vietnamese.name(for: custom), "Custom")
+        XCTAssertEqual(vietnamese.widgetLabel(for: custom), "Tiện ích Custom")
+        XCTAssertEqual(japanese.name(for: custom), "Custom")
+        XCTAssertEqual(japanese.widgetLabel(for: custom), "Customのウィジェット")
     }
 
     func testBundledLocalizationKeyParityAndWidgetFormat() throws {
@@ -40,7 +61,7 @@ final class LocalizationTests: XCTestCase {
         let expectedKeys = Set(generalKeys + PaletteConfiguration.standard.entries.map(\.nameKey))
         XCTAssertEqual(expectedKeys.count, 16)
 
-        for language in ["en"] {
+        for language in ["en", "vi", "ja"] {
             let strings = try localizedStrings(language)
             let url = try XCTUnwrap(strings.bundle.url(forResource: "Localizable", withExtension: "strings"))
             let dictionary = try XCTUnwrap(

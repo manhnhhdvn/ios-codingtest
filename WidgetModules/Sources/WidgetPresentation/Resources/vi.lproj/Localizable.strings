@@ -1,0 +1,16 @@
+"greeting.title" = "Xin chào!";
+"greeting.full" = "Kéo một màu vào khung để tạo bố cục của bạn.";
+"greeting.compact" = "Kéo màu vào đây.";
+"greeting.emptyPalette" = "Chưa có màu nào.";
+"greeting.paletteUnavailable" = "Mở rộng màn hình để hiện các màu.";
+"canvas.label" = "Khung tiện ích";
+"palette.label" = "Bảng màu";
+"palette.hint" = "Kéo vào khung hoặc kích hoạt để đặt ở giữa.";
+"palette.previous" = "Các màu trước";
+"palette.next" = "Các màu tiếp theo";
+"palette.skyBlue" = "Xanh da trời";
+"palette.hotPink" = "Hồng đậm";
+"palette.brightYellow" = "Vàng tươi";
+"palette.limeGreen" = "Xanh chanh";
+"palette.vibrantOrange" = "Cam tươi";
+"widget.label" = "Tiện ích %@";
