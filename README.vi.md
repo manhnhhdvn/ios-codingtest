@@ -206,3 +206,9 @@ Dưới đây là kết quả kiểm chứng độc lập trên máy local đố
 | Mock offline | macOS Python 3.12, đạt 2/2 unit test và các kiểm tra cô lập môi trường. | [#12](https://github.com/manhnhhdvn/ios-codingtest/pull/12) |
 
 CI chạy trên GitHub-hosted runner và việc upload artifact vẫn chưa được kiểm chứng. Cả hai workflow chưa được chạy và việc tích hợp cuối cùng vào `main` đang được tạm hoãn. Cài đặt trên thiết bị thật, export đã ký và phân phối, kiểm thử thủ công toàn diện với VoiceOver, Reduce Motion và việc gián đoạn thao tác đa điểm chạm, cũng như chạy mock trên Windows vẫn chưa được kiểm chứng.
+
+## Phát triển với sự hỗ trợ của AI
+
+Manh Nguyen chủ trì dự án, làm rõ yêu cầu, định hướng các quyết định về kiến trúc và thiết kế tương tác, đồng thời đặt ra tiêu chí review và kiểm chứng. Các vai trò AI Planner, Developer, Reviewer và QA phối hợp trong những phiên làm việc riêng, còn Secretary điều phối việc bàn giao. Review và QA được thực hiện riêng biệt, với các phát hiện và bằng chứng kiểm chứng gắn với đúng SHA của commit được đề xuất.
+
+Lấy bản đã hoạt động trước đó làm cơ sở kỹ thuật, lịch sử repository được tái dựng từ điểm khởi đầu thành các PR bổ sung dần, mỗi PR có một mục đích rõ ràng. Các phiên bản được đề xuất đều đạt yêu cầu review độc lập và QA phù hợp trước khi tích hợp. Các comment trên PR ghi nhận phát hiện và bằng chứng của từng vai trò AI thông qua tài khoản GitHub cá nhân của Manh Nguyen. Tính độc lập của việc kiểm tra đến từ các phiên AI và bằng chứng riêng biệt.

@@ -206,3 +206,9 @@ Native の単体テストは Domain 16 件 (レイアウトと履歴)、Configur
 | Offline mock | macOS の Python 3.12 で、単体テスト 2/2 件と環境の分離検証が成功しました。 | [#12](https://github.com/manhnhhdvn/ios-codingtest/pull/12) |
 
 GitHub 上の CI と成果物の送信は未検証です。両方の workflow はまだ実行されておらず、`main` への最終統合は保留中です。実機へのアプリ導入、署名付き export と配布、VoiceOver、Reduce Motion、複数の指による操作の中断に関する網羅的な手動テスト、Windows での mock 実行は未検証です。
+
+## AI を活用した開発
+
+Manh Nguyen が本プロジェクトを主導し、要件を整理したうえで、設計構成と操作性に関する判断を行い、review と検証の基準を定めました。AI の Planner、Developer、Reviewer、QA は個別のセッションで協力し、Secretary が引き継ぎを調整しました。Review と QA は別々に実施し、各候補 commit の正確な SHA に対応する所見と検証の証跡を記録しました。
+
+動作実績のある先行版を技術的な基準とし、リポジトリの最初の状態から、目的を絞った段階的な PR 履歴を再構成しました。各候補は統合前に独立した review と適切な QA を通過しています。PR のコメントでは、Manh Nguyen の個人 GitHub account を通じて各 AI の役割による所見と証跡を報告しています。確認の独立性は、別個の AI セッションとそれぞれの証跡によるものです。

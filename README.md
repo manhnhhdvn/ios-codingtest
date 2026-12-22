@@ -206,3 +206,9 @@ The following are independent local verification results for the merged implemen
 | Offline mock | macOS Python 3.12, 2/2 unit tests and environment isolation checks passed. | [#12](https://github.com/manhnhhdvn/ios-codingtest/pull/12) |
 
 The GitHub-hosted CI and artifact upload remain unverified. Neither workflow has run yet, and final integration into `main` is deferred. Physical-device installation, signed export and distribution, exhaustive manual testing of VoiceOver, Reduce Motion and multitouch interruptions, and Windows mock execution remain unverified.
+
+## AI-assisted development
+
+Manh Nguyen directed the project, clarified its requirements, guided architecture and interaction design decisions, and set the review and validation expectations. AI Planner, Developer, Reviewer and QA roles collaborated in separate sessions, with a Secretary coordinating handoffs. Review and QA were performed separately, with findings and validation evidence tied to the exact candidate commit SHAs.
+
+Using a previously working version as the technical baseline, the repository history was reconstructed from the original starting point into incremental, focused PRs. Candidates passed separate review and appropriate QA before integration. PR comments report the AI roles' findings and evidence through Manh Nguyen's personal GitHub account. The independence of the checks comes from separate AI sessions and their evidence.
