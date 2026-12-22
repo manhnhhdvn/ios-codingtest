@@ -4,6 +4,8 @@
 
 A SwiftUI proof of concept for an adaptive widget canvas on iOS 17 and later. Drag a color from the bottom palette onto the centered square to create a widget. A first widget fills the canvas. Subsequent drops split or redistribute the available space. The layout previews changes during a drag, and each color can be used more than once.
 
+[Watch the native interaction demo (MP4)](docs/demo.mp4). The clip is a continuous segment trimmed from a native UI test recording. It shows opaque preview growth, rollback on an outside release, sibling resizing and the final six-widget layout with blue used twice.
+
 ## Run and test
 
 The complete implementation is on `develop` while integration into `main` is deferred. Use macOS with Xcode and an installed iOS 17 or newer simulator runtime. The Swift package declares Swift tools 5.9. The app and its native tests use Apple SDKs and local Swift package products, with no third-party Swift dependencies. Local verification used Xcode 27.2.
