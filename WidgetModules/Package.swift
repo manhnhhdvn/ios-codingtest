@@ -6,12 +6,15 @@ let package = Package(
     platforms: [.iOS(.v17)],
     products: [
         .library(name: "WidgetDomain", targets: ["WidgetDomain"]),
-        .library(name: "WidgetConfiguration", targets: ["WidgetConfiguration"])
+        .library(name: "WidgetConfiguration", targets: ["WidgetConfiguration"]),
+        .library(name: "WidgetPresentation", targets: ["WidgetPresentation"])
     ],
     targets: [
         .target(name: "WidgetDomain"),
         .testTarget(name: "WidgetDomainTests", dependencies: ["WidgetDomain"]),
         .target(name: "WidgetConfiguration", dependencies: ["WidgetDomain"]),
-        .testTarget(name: "WidgetConfigurationTests", dependencies: ["WidgetDomain", "WidgetConfiguration"])
+        .testTarget(name: "WidgetConfigurationTests", dependencies: ["WidgetDomain", "WidgetConfiguration"]),
+        .target(name: "WidgetPresentation", dependencies: ["WidgetDomain", "WidgetConfiguration"]),
+        .testTarget(name: "WidgetPresentationTests", dependencies: ["WidgetDomain", "WidgetConfiguration", "WidgetPresentation"])
     ]
 )
