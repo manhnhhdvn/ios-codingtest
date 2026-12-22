@@ -14,7 +14,7 @@
 
 ## 設計構成
 
-アプリは MVVM とリポジトリ内の 3 つの Swift Package Manager ライブラリを使用します。Domain は純粋なレイアウトモデルと履歴、Configuration はパレットの定義、Presentation は座標計算、状態管理、SwiftUI の描画を担当します。
+アプリは MVVM と 3 つの native Xcode 動的 framework target を使用します。Domain は純粋なレイアウトモデルと履歴、Configuration はパレットの定義、Presentation は座標計算、状態管理、SwiftUI の描画を担当します。
 
 ```text
 WidgetLayout -> WidgetPresentation
@@ -29,7 +29,7 @@ WidgetConfiguration -> WidgetDomain
 
 ## 実行とテスト
 
-Xcode と iOS 17 以降の Simulator を導入した macOS を使用してください。Swift tools 5.9 以降が必要です。手元での検証には Xcode 27.2 を使用しました。アプリは外部の Swift ライブラリに依存しません。実装一式は `develop` にあります。
+Xcode と iOS 17 以降の Simulator を導入した macOS を使用してください。手元での検証には Xcode 27.2 を使用しました。アプリは外部の Swift ライブラリに依存しません。実装一式は `develop` にあります。
 
 ```sh
 git clone --branch develop https://github.com/manhnhhdvn/ios-codingtest.git
@@ -42,12 +42,14 @@ xcodebuild build -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-(
-  cd WidgetModules
-  xcodebuild test -scheme WidgetModules-Package \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-    -parallel-testing-enabled NO
-)
+xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
+  -configuration Debug \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+  -parallel-testing-enabled NO \
+  -only-testing:WidgetDomainTests \
+  -only-testing:WidgetConfigurationTests \
+  -only-testing:WidgetPresentationTests \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
 xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -configuration Debug \
@@ -55,11 +57,11 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-Xcode で `WidgetLayout.xcodeproj` を開き、共有 scheme の `WidgetLayout` を実行することもできます。手元で iOS 17.0、iOS 17.4、iPadOS 27.2 の Simulator を使用し、別々の実行で単体テスト 36 件と UI テスト 5 件が成功しました。
+絞り込みを行うコマンドはアプリを host として framework の単体テスト 36 件を実行し、共有 scheme `WidgetLayout` 全体では native テスト 41 件 (単体 36 件、UI 5 件) を実行します。Framework 移行後は iOS 17.4 の iPhone 15 Simulator で両方の実行が成功しました。
 
 ## CI と archive
 
-- [CI workflow](.github/workflows/ci.yml) は、同じリポジトリ内で `develop` から `main` への PR を開いたときに package のテストと Debug Simulator アプリのビルドを実行します。
+- [CI workflow](.github/workflows/ci.yml) は、同じリポジトリ内で `develop` から `main` への PR を開いたときに framework の単体テストと Debug Simulator アプリのビルドを実行します。
 - [Archive workflow](.github/workflows/archive.yml) は、その PR が merge された後に iOS 実機用の未署名 Release archive を作成して検証し、圧縮済み成果物を 1 日保持します。
 
 手元では同等の処理が成功しました。GitHub 上の workflow 実行、成果物の送信、`main` への最終統合は保留中です。[CI と archive の手順](docs/ci.md) および任意で実行できる [offline Secrets Manager mock](tools/mock-secrets/README.md) を参照してください。

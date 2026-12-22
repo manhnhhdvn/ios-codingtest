@@ -14,7 +14,7 @@
 
 ## Kiến trúc
 
-Ứng dụng sử dụng MVVM và ba thư viện Swift Package Manager trong repository. Domain quản lý mô hình bố cục thuần và lịch sử, Configuration định nghĩa bảng màu, còn Presentation xử lý hình học, trạng thái và hiển thị SwiftUI.
+Ứng dụng sử dụng MVVM và ba target dynamic framework native của Xcode. Domain quản lý mô hình bố cục thuần và lịch sử, Configuration định nghĩa bảng màu, còn Presentation xử lý hình học, trạng thái và hiển thị SwiftUI.
 
 ```text
 WidgetLayout -> WidgetPresentation
@@ -29,7 +29,7 @@ Xem [thiết kế bố cục](docs/design.md) để biết chi tiết về mô h
 
 ## Chạy ứng dụng và kiểm thử
 
-Sử dụng macOS đã cài Xcode và simulator iOS 17 trở lên. Yêu cầu Swift tools 5.9 trở lên. Quá trình kiểm chứng local sử dụng Xcode 27.2. Ứng dụng không có thư viện Swift bên thứ ba. Bản triển khai đầy đủ nằm trên nhánh `develop`.
+Sử dụng macOS đã cài Xcode và simulator iOS 17 trở lên. Quá trình kiểm chứng local sử dụng Xcode 27.2. Ứng dụng không có thư viện Swift bên thứ ba. Bản triển khai đầy đủ nằm trên nhánh `develop`.
 
 ```sh
 git clone --branch develop https://github.com/manhnhhdvn/ios-codingtest.git
@@ -42,12 +42,14 @@ xcodebuild build -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-(
-  cd WidgetModules
-  xcodebuild test -scheme WidgetModules-Package \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-    -parallel-testing-enabled NO
-)
+xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
+  -configuration Debug \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+  -parallel-testing-enabled NO \
+  -only-testing:WidgetDomainTests \
+  -only-testing:WidgetConfigurationTests \
+  -only-testing:WidgetPresentationTests \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
 xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -configuration Debug \
@@ -55,11 +57,11 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-Cũng có thể mở `WidgetLayout.xcodeproj` trong Xcode và chạy scheme dùng chung `WidgetLayout`. Kiểm chứng local đạt 36 unit test và 5 UI test ở các lượt chạy riêng biệt trên simulator iOS 17.0, iOS 17.4 và iPadOS 27.2.
+Lệnh có bộ lọc chạy 36 unit test của framework với ứng dụng làm host; scheme dùng chung `WidgetLayout` đầy đủ chạy cả 41 test native (36 unit và 5 UI). Hai lượt kiểm chứng sau khi chuyển sang framework đều thành công trên simulator iPhone 15, iOS 17.4.
 
 ## CI và archive
 
-- [Workflow CI](.github/workflows/ci.yml) chạy test package và build ứng dụng Debug simulator khi mở PR từ `develop` vào `main` trong cùng repository.
+- [Workflow CI](.github/workflows/ci.yml) chạy unit test framework và build ứng dụng Debug simulator khi mở PR từ `develop` vào `main` trong cùng repository.
 - [Workflow archive](.github/workflows/archive.yml) build và xác thực unsigned iOS Release archive dành cho thiết bị sau khi PR đó được merge, sau đó lưu artifact đã nén trong một ngày.
 
 Các thao tác tương đương trên máy local đã thành công. Việc chạy workflow trên GitHub, upload artifact và tích hợp cuối cùng vào `main` vẫn đang được tạm hoãn. Xem [hướng dẫn CI và archive](docs/ci.md) và [mock Secrets Manager offline](tools/mock-secrets/README.md) tùy chọn.

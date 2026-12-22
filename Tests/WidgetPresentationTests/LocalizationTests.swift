@@ -11,6 +11,18 @@ final class LocalizationTests: XCTestCase {
         let japanese = try localizedStrings("ja")
         let selected = AppStrings()
         XCTAssertEqual(selected.bundle.bundleURL, AppStrings.resourceBundle.bundleURL)
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.manhnguyen.WidgetLayout")
+        // XCTest can load the framework from the build products instead of the embedded copy.
+        for bundle in [selected.bundle, try embeddedPresentationBundle()] {
+            XCTAssertNotEqual(bundle.bundleURL, Bundle.main.bundleURL)
+            XCTAssertEqual(bundle.bundleIdentifier, "com.manhnguyen.WidgetPresentation")
+            XCTAssertEqual(bundle.object(forInfoDictionaryKey: "CFBundlePackageType") as? String, "FMWK")
+            let executableURL = try XCTUnwrap(bundle.executableURL)
+            XCTAssertEqual(executableURL.lastPathComponent, "WidgetPresentation")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: executableURL.path))
+            XCTAssertEqual(Set(bundle.localizations), Set(["en", "vi", "ja"]))
+            XCTAssertEqual(bundle.developmentLocalization, "en")
+        }
         let selectedLanguage = try XCTUnwrap(selected.bundle.preferredLocalizations.first)
         let expectedSelected = try localizedStrings(selectedLanguage)
         let keys = [
@@ -60,6 +72,7 @@ final class LocalizationTests: XCTestCase {
         ]
         let expectedKeys = Set(generalKeys + PaletteConfiguration.standard.entries.map(\.nameKey))
         XCTAssertEqual(expectedKeys.count, 16)
+        let embeddedBundle = try embeddedPresentationBundle()
 
         for language in ["en", "vi", "ja"] {
             let strings = try localizedStrings(language)
@@ -67,6 +80,12 @@ final class LocalizationTests: XCTestCase {
             let dictionary = try XCTUnwrap(
                 PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: String]
             )
+            let embeddedURL = embeddedBundle.bundleURL
+                .appendingPathComponent("\(language).lproj/Localizable.strings")
+            let embeddedDictionary = try XCTUnwrap(
+                PropertyListSerialization.propertyList(from: Data(contentsOf: embeddedURL), format: nil) as? [String: String]
+            )
+            XCTAssertEqual(dictionary, embeddedDictionary, language)
             XCTAssertEqual(Set(dictionary.keys), expectedKeys, language)
             for (key, value) in dictionary {
                 XCTAssertFalse(value.isEmpty, "\(language): \(key)")
@@ -111,5 +130,14 @@ final class LocalizationTests: XCTestCase {
     private func localizedStrings(_ language: String) throws -> AppStrings {
         let path = try XCTUnwrap(AppStrings.resourceBundle.path(forResource: language, ofType: "lproj"))
         return AppStrings(bundle: try XCTUnwrap(Bundle(path: path)))
+    }
+
+    private func embeddedPresentationBundle() throws -> Bundle {
+        let frameworksURL = try XCTUnwrap(Bundle.main.privateFrameworksURL)
+        let embeddedBundleURL = frameworksURL.appendingPathComponent("WidgetPresentation.framework")
+        let bundle = try XCTUnwrap(Bundle(url: embeddedBundleURL))
+        XCTAssertEqual(bundle.bundleURL.standardizedFileURL.resolvingSymlinksInPath(),
+                       embeddedBundleURL.standardizedFileURL.resolvingSymlinksInPath())
+        return bundle
     }
 }
