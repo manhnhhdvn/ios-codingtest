@@ -4,6 +4,8 @@
 
 Ứng dụng SwiftUI thử nghiệm (PoC) cho phép bố trí tiện ích (widget) trên canvas thích ứng với kích thước màn hình, hỗ trợ iOS 17 trở lên. Kéo một màu từ bảng màu phía dưới vào hình vuông ở giữa để tạo widget. Widget đầu tiên lấp đầy canvas. Các lần thả tiếp theo sẽ chia hoặc phân bổ lại không gian khả dụng. Có thể xem trước thay đổi bố cục trong khi kéo và sử dụng cùng một màu nhiều lần.
 
+[Xem video thao tác thực tế (MP4)](docs/demo.mp4). Video là một đoạn liên tục được cắt từ bản ghi UI test native, thể hiện hình xem trước có màu đặc mở rộng, hủy bố cục xem trước khi thả bên ngoài, thay đổi kích thước phần tử cùng cấp và bố cục cuối gồm sáu widget với màu xanh được dùng hai lần.
+
 ## Chạy ứng dụng và kiểm thử
 
 Bản triển khai đầy đủ hiện nằm trên nhánh `develop`, trong khi việc tích hợp vào `main` đang được tạm hoãn. Sử dụng macOS có Xcode và runtime của simulator iOS 17 trở lên. Swift package khai báo Swift tools 5.9. Ứng dụng và các bài kiểm thử native sử dụng SDK của Apple cùng các sản phẩm Swift package trong repository, không có thư viện Swift bên thứ ba. Quá trình kiểm chứng trên máy local sử dụng Xcode 27.2.
