@@ -9,6 +9,7 @@
 ## 主な機能
 
 - ドラッグ中の配置候補の表示、範囲外での指離しによる取り消し、入れ子の等分割、同じ色の再利用。
+- 配置済みの色を長押しすると、各ウィジェットに削除ボタンが表示されます。X で削除し、色の本体や背景をタップすると操作を終了します。
 - 画面に応じたキャンバス、50 pt の色選択部品、色が多い場合の表示切り替え。
 - 英語、ベトナム語、日本語への対応、アクセシビリティ用ラベル、Dynamic Type、Reduce Motion の対応。
 
@@ -57,7 +58,7 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-絞り込みを行うコマンドはアプリを host として framework の単体テスト 36 件を実行し、共有 scheme `WidgetLayout` 全体では native テスト 41 件 (単体 36 件、UI 5 件) を実行します。Framework 移行後は iOS 17.4 の iPhone 15 Simulator で両方の実行が成功しました。
+絞り込みを行うコマンドはアプリを host として framework の単体テスト 47 件を実行します。共有 scheme `WidgetLayout` 全体では native テスト 55 件 (単体 47 件、UI 8 件) を実行します。iOS 17.4 の iPhone 15 Simulator で両方の実行が成功しました。
 
 ## CI と archive
 

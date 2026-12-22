@@ -14,3 +14,6 @@
 "palette.limeGreen" = "Lime Green";
 "palette.vibrantOrange" = "Vibrant Orange";
 "widget.label" = "%@ widget";
+"widget.showDeleteControls" = "Show delete controls";
+"widget.hideDeleteControls" = "Hide delete controls";
+"widget.delete" = "Delete %@";

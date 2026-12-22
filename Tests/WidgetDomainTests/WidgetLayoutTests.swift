@@ -332,6 +332,112 @@ final class WidgetLayoutTests: XCTestCase {
         }
     }
 
+    func testRemovalOfAbsentAndLastWidget() {
+        let empty = WidgetLayout()
+        let blue = widget(1)
+        let single = drop(blue, at: .zero)
+        XCTAssertEqual(empty.removing(id: blue.id), empty)
+        XCTAssertEqual(single.removing(id: widget(2).id), single)
+        XCTAssertEqual(single.removing(id: blue.id), empty)
+        XCTAssertFalse(single.isEmpty)
+    }
+
+    func testRemovalRedistributesFirstMiddleOrLastSiblingAndKeepsRepeatedColorIDs() {
+        var layout = drop(widget(1), at: .zero)
+        for index in 2...4 {
+            layout = drop(widget(index), at: CGPoint(x: 1, y: 0.5), into: layout)
+        }
+        for removed in 1...4 {
+            let result = layout.removing(id: widget(removed).id)
+            let survivors = (1...4).filter { $0 != removed }.map { widget($0) }
+            XCTAssertEqual(result.frames(in: unit).map(\.widget), survivors)
+            for (index, survivor) in survivors.enumerated() {
+                assertFrame(of: survivor, in: result, equals:
+                    CGRect(x: CGFloat(index) / 3, y: 0, width: 1.0 / 3, height: 1))
+            }
+            assertGeometry(result, minimumSize: true)
+        }
+        XCTAssertEqual(layout.frames(in: unit).count, 4)
+    }
+
+    func testRemovalCollapsesNestedAndRootGroups() {
+        let original = referenceLayouts()[5]
+        let twoMiddle = original.removing(id: widget(6).id)
+        let oneMiddle = twoMiddle.removing(id: widget(5).id)
+        XCTAssertEqual(oneMiddle.root, .group(.horizontal, [
+            .leaf(widget(1)), .group(.vertical, [
+                .leaf(widget(2, .hotPink)), .leaf(widget(4, .limeGreen)), .leaf(widget(3, .brightYellow))
+            ])
+        ]))
+        let remaining = oneMiddle.removing(id: widget(1).id)
+        XCTAssertEqual(remaining.root, .group(.vertical, [
+            .leaf(widget(2, .hotPink)), .leaf(widget(4, .limeGreen)), .leaf(widget(3, .brightYellow))
+        ]))
+        assertGeometry(remaining, minimumSize: true)
+    }
+
+    func testRemovalPreservesEqualPartitionBoundariesAcrossCollapsedAxes() {
+        var layout = drop(widget(1), at: .zero)
+        layout = drop(widget(2), at: CGPoint(x: 1, y: 0.5), into: layout)
+        layout = drop(widget(3), at: CGPoint(x: 0.25, y: 1), into: layout)
+        layout = drop(widget(4), at: CGPoint(x: 0.75, y: 1), into: layout)
+        for index in 5...9 {
+            layout = drop(widget(index), at: CGPoint(x: 0.499, y: 0.25), into: layout)
+        }
+        for index in 10...14 {
+            layout = drop(widget(index), at: CGPoint(x: 1, y: 0.25), into: layout)
+        }
+        let removed = layout.removing(id: widget(4).id)
+        guard case let .group(.horizontal, children)? = removed.root,
+              case let .group(.horizontal, right)? = children.last else {
+            return XCTFail("Expected retained horizontal partition")
+        }
+        XCTAssertEqual(children.count, 2)
+        XCTAssertEqual(right.count, 6)
+        XCTAssertEqual(removed.frames(in: unit).filter { $0.rect.maxX <= 0.5 + tolerance },
+                       layout.frames(in: unit).filter { $0.rect.maxX <= 0.5 + tolerance })
+        assertGeometry(removed, minimumSize: true, permitsSameAxis: true)
+        XCTAssertEqual(removed.dropping(widget(15), at: CGPoint(x: 1, y: 0.5)), removed)
+        let perpendicular = drop(widget(15), at: CGPoint(x: 0.99, y: 1), into: removed, permitsSameAxis: true)
+        assertGeometry(perpendicular, minimumSize: true, permitsSameAxis: true)
+        let five = removed.removing(id: widget(14).id)
+        let sixAgain = drop(widget(16), at: CGPoint(x: 1, y: 0.5), into: five, permitsSameAxis: true)
+        XCTAssertEqual(sixAgain.frames(in: unit).count, removed.frames(in: unit).count)
+        assertGeometry(sixAgain, minimumSize: true, permitsSameAxis: true)
+    }
+
+    func testGeneratedMixedSequencesPreserveOrderGeometryAndNonshrinkingSurvivors() {
+        for seed in 1...8 {
+            var random = UInt64(seed)
+            var layout = WidgetLayout()
+            for index in 1...120 {
+                random = random &* 6364136223846793005 &+ 1
+                let before = layout.frames(in: unit)
+                if !before.isEmpty, (random >> 32) % 3 == 0 {
+                    let victim = before[Int((random >> 40) % UInt64(before.count))]
+                    let result = layout.removing(id: victim.id)
+                    let after = result.frames(in: unit)
+                    let survivors = before.filter { $0.id != victim.id }
+                    XCTAssertEqual(after.map(\.widget), survivors.map(\.widget))
+                    XCTAssertEqual(result, layout.removing(id: victim.id))
+                    for (old, new) in zip(survivors, after) {
+                        XCTAssertGreaterThanOrEqual(new.rect.width + tolerance, old.rect.width)
+                        XCTAssertGreaterThanOrEqual(new.rect.height + tolerance, old.rect.height)
+                    }
+                    layout = result
+                } else {
+                    let x = CGFloat((random >> 32) % 101) / 100
+                    random = random &* 6364136223846793005 &+ 1
+                    let y = CGFloat((random >> 32) % 101) / 100
+                    layout = layout.dropping(widget(index), at: CGPoint(x: x, y: y))
+                }
+                if !layout.isEmpty {
+                    assertGeometry(layout, minimumSize: true, permitsSameAxis: true)
+                }
+            }
+        }
+    }
+
     private func referenceLayouts() -> [WidgetLayout] {
         let steps: [(Widget, CGPoint)] = [
             (widget(1), CGPoint(x: 0.5, y: 0.5)),
@@ -357,14 +463,14 @@ final class WidgetLayoutTests: XCTestCase {
     private func drop(
         _ widget: Widget,
         at point: CGPoint,
-        into layout: WidgetLayout = WidgetLayout(),
+        into layout: WidgetLayout = WidgetLayout(), permitsSameAxis: Bool = false,
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> WidgetLayout {
         let result = layout.dropping(widget, at: point)
         XCTAssertNotEqual(result, layout, "Expected drop to succeed at \(point)", file: file, line: line)
         XCTAssertEqual(result.frames(in: unit).count, layout.frames(in: unit).count + 1, file: file, line: line)
-        assertGeometry(result, minimumSize: true, file: file, line: line)
+        assertGeometry(result, minimumSize: true, permitsSameAxis: permitsSameAxis, file: file, line: line)
         return result
     }
 
@@ -392,7 +498,7 @@ final class WidgetLayoutTests: XCTestCase {
 
     private func assertGeometry(
         _ layout: WidgetLayout, in canvas: CGRect? = nil, minimumSize: Bool = false,
-        file: StaticString = #filePath, line: UInt = #line
+        permitsSameAxis: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
         let canvas = canvas ?? unit
         let frames = layout.frames(in: canvas)
@@ -431,19 +537,21 @@ final class WidgetLayoutTests: XCTestCase {
         }
         XCTAssertEqual(area, 1, accuracy: tolerance, file: file, line: line)
         if let root = layout.root {
-            assertCanonical(root, file: file, line: line)
+            assertCanonical(root, permitsSameAxis: permitsSameAxis, file: file, line: line)
         }
     }
 
     private func assertCanonical(
-        _ node: LayoutNode, parentAxis: SplitAxis? = nil,
+        _ node: LayoutNode, parentAxis: SplitAxis? = nil, permitsSameAxis: Bool,
         file: StaticString, line: UInt
     ) {
         if case let .group(axis, children) = node {
             XCTAssertGreaterThanOrEqual(children.count, 2, file: file, line: line)
-            XCTAssertNotEqual(axis, parentAxis, file: file, line: line)
+            if !permitsSameAxis {
+                XCTAssertNotEqual(axis, parentAxis, file: file, line: line)
+            }
             for child in children {
-                assertCanonical(child, parentAxis: axis, file: file, line: line)
+                assertCanonical(child, parentAxis: axis, permitsSameAxis: permitsSameAxis, file: file, line: line)
             }
         }
     }

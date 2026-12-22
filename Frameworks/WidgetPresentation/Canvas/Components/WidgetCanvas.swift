@@ -6,6 +6,9 @@ struct WidgetCanvas: View {
     let presentation: CanvasPresentation
     let configuration: PaletteConfiguration
     let strings: AppStrings
+    let hold: (UUID, UUID) -> Void
+    let dismiss: (UUID) -> Void
+    let delete: (UUID, UUID) -> Void
 
     var body: some View {
         ZStack {
@@ -16,7 +19,9 @@ struct WidgetCanvas: View {
             ForEach(presentation.items) { item in
                 let entry = configuration.entries.first { $0.id == item.widget.color.id }
                 let label = entry.map { strings.widgetLabel(for: $0) } ?? item.widget.color.id
-                WidgetTileView(item: item, label: label)
+                WidgetTileView(item: item, label: label, strings: strings,
+                               mode: presentation.mode, canInteract: presentation.canInteractWithTiles,
+                               hold: hold, dismiss: dismiss, delete: delete)
             }
         }
     }

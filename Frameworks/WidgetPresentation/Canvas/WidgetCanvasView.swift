@@ -21,6 +21,15 @@ public struct WidgetCanvasView: View {
             let presentation = model.presentation(in: metrics)
 
             ZStack {
+                if presentation.mode.isEditing {
+                    let generation = presentation.mode.generation
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.dismiss(generation: generation) }
+                        .accessibilityHidden(true)
+                        .id(generation)
+                }
+
                 if !metrics.slots.isEmpty {
                     WidgetPalette(metrics: metrics, configuration: model.configuration,
                                   activePaletteID: presentation.activePaletteID, strings: strings,
@@ -41,7 +50,10 @@ public struct WidgetCanvasView: View {
                 }
 
                 WidgetCanvas(metrics: metrics, presentation: presentation,
-                             configuration: model.configuration, strings: strings)
+                             configuration: model.configuration, strings: strings,
+                             hold: { model.hold(id: $0, generation: $1) },
+                             dismiss: { model.dismiss(generation: $0) },
+                             delete: { model.delete(id: $0, generation: $1) })
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .coordinateSpace(name: coordinateSpace)

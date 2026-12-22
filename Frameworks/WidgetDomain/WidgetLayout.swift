@@ -43,6 +43,11 @@ public struct WidgetLayout: Equatable {
         return frames
     }
 
+    public func removing(id: UUID) -> WidgetLayout {
+        guard let remaining = root?.removing(id: id) else { return WidgetLayout() }
+        return WidgetLayout(root: remaining)
+    }
+
     public func dropping(_ widget: Widget, at point: CGPoint) -> WidgetLayout {
         guard point.x.isFinite, point.y.isFinite,
               (0...1).contains(point.x), (0...1).contains(point.y) else {
@@ -109,6 +114,20 @@ private extension LayoutNode {
         }
 
         return true
+    }
+
+    func removing(id: UUID) -> LayoutNode? {
+        switch self {
+        case let .leaf(widget):
+            return widget.id == id ? nil : self
+        case let .group(axis, children):
+            let survivors = children.compactMap { $0.removing(id: id) }
+            if survivors.count < 2 {
+                return survivors.first
+            }
+            // Preserve each remaining equal partition, including newly adjacent same-axis groups.
+            return .group(axis, survivors)
+        }
     }
 
     func inserting(_ widget: Widget, beside target: UUID, on edge: DropEdge) -> LayoutNode? {

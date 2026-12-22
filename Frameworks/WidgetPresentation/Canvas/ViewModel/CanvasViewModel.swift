@@ -35,10 +35,28 @@ struct WidgetRenderItem: Identifiable, Equatable {
     }
 }
 
+enum CanvasInteractionMode: Equatable {
+    case browsing(generation: UUID)
+    case editing(generation: UUID)
+
+    var generation: UUID {
+        switch self {
+        case let .browsing(generation), let .editing(generation): generation
+        }
+    }
+
+    var isEditing: Bool {
+        if case .editing = self { return true }
+        return false
+    }
+}
+
 struct CanvasPresentation {
     let items: [WidgetRenderItem]
     let activePaletteID: String?
     let showGreeting: Bool
+    let mode: CanvasInteractionMode
+    let canInteractWithTiles: Bool
 }
 
 @MainActor
@@ -47,6 +65,7 @@ final class CanvasViewModel {
     private struct State {
         var history = LayoutHistory()
         var session: CanvasDragSession?
+        var mode = CanvasInteractionMode.browsing(generation: UUID())
     }
 
     let configuration: PaletteConfiguration
@@ -58,6 +77,33 @@ final class CanvasViewModel {
     var canUndo: Bool { state.history.canUndo }
     var canRedo: Bool { state.history.canRedo }
     var session: CanvasDragSession? { state.session }
+    var mode: CanvasInteractionMode { state.mode }
+
+    func hold(id: UUID, generation: UUID) {
+        guard state.mode.generation == generation, session == nil,
+              containsCommittedWidget(id), !mode.isEditing else { return }
+        state.mode = .editing(generation: UUID())
+    }
+
+    func dismiss(generation: UUID) {
+        guard mode.isEditing, mode.generation == generation, session == nil else { return }
+        state.mode = .browsing(generation: UUID())
+    }
+
+    @discardableResult
+    func delete(id: UUID, generation: UUID) -> Bool {
+        guard mode.isEditing, mode.generation == generation, session == nil else { return false }
+        let removed = layout.removing(id: id)
+        var history = state.history
+        guard history.commit(removed) else { return false }
+        let nextMode = removed.isEmpty ? .browsing(generation: UUID()) : mode
+        state = State(history: history, session: nil, mode: nextMode)
+        return true
+    }
+
+    private func containsCommittedWidget(_ id: UUID) -> Bool {
+        layout.frames(in: CGRect(x: 0, y: 0, width: 1, height: 1)).contains { $0.id == id }
+    }
 
     init(configuration: PaletteConfiguration, makeID: @escaping () -> UUID = UUID.init) {
         self.configuration = configuration
@@ -73,7 +119,8 @@ final class CanvasViewModel {
         let widget = Widget(id: makeID(), color: configuration.entries[slot.index].color)
         let unit = CGRect(x: 0, y: 0, width: 1, height: 1)
         guard !layout.frames(in: unit).contains(where: { $0.id == widget.id }) else { return false }
-        state.session = CanvasDragSession(token: token, widget: widget, location: location)
+        state = State(history: state.history,
+                      session: CanvasDragSession(token: token, widget: widget, location: location))
         return true
     }
 
@@ -95,7 +142,7 @@ final class CanvasViewModel {
 
     func cancel(token: UUID) {
         guard session?.token == token else { return }
-        state.session = nil
+        state = State(history: state.history, session: nil)
     }
 
     func activate(entryAt index: Int, in metrics: CanvasMetrics) {
@@ -105,7 +152,9 @@ final class CanvasViewModel {
 
         let widget = Widget(id: makeID(), color: configuration.entries[index].color)
         let proposed = proposedDrop(widget, at: CGPoint(x: 0.5, y: 0.5), in: metrics)
-        state.history.commit(proposed.layout)
+        var history = state.history
+        history.commit(proposed.layout)
+        state = State(history: history, session: nil)
     }
 
     @discardableResult
@@ -152,7 +201,8 @@ final class CanvasViewModel {
         }
 
         return CanvasPresentation(items: items, activePaletteID: session?.widget.color.id,
-                                  showGreeting: layout.isEmpty)
+                                  showGreeting: layout.isEmpty, mode: mode,
+                                  canInteractWithTiles: session == nil)
     }
 
     private func proposedDrop(_ widget: Widget, at point: CGPoint, in metrics: CanvasMetrics)

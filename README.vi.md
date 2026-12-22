@@ -9,6 +9,7 @@
 ## Tính năng
 
 - Xem trước bố cục trong khi kéo, hủy thay đổi khi thả bên ngoài, chia đều các vùng lồng nhau và sử dụng lại màu.
+- Nhấn giữ một tiện ích đã đặt để hiện nút xóa trên mọi tiện ích. Chạm X để xóa, hoặc chạm thân tiện ích hay nền để thoát chế độ xóa.
 - Canvas thích ứng, nút chọn màu 50 pt và phân trang khi bảng có nhiều màu.
 - Hỗ trợ tiếng Anh, tiếng Việt và tiếng Nhật, nhãn hỗ trợ khả năng tiếp cận, Dynamic Type và Reduce Motion.
 
@@ -57,7 +58,7 @@ xcodebuild test -project WidgetLayout.xcodeproj -scheme WidgetLayout \
   -parallel-testing-enabled NO
 ```
 
-Lệnh có bộ lọc chạy 36 unit test của framework với ứng dụng làm host; scheme dùng chung `WidgetLayout` đầy đủ chạy cả 41 test native (36 unit và 5 UI). Hai lượt kiểm chứng sau khi chuyển sang framework đều thành công trên simulator iPhone 15, iOS 17.4.
+Lệnh có bộ lọc chạy 47 unit test của framework với ứng dụng làm host. Scheme dùng chung `WidgetLayout` đầy đủ chạy cả 55 test native (47 unit và 8 UI). Cả hai lượt kiểm chứng local đều thành công trên simulator iPhone 15, iOS 17.4.
 
 ## CI và archive
 
