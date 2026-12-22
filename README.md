@@ -1,5 +1,7 @@
 # Widget Layout
 
+[English](README.md) | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md)
+
 A SwiftUI proof of concept for an adaptive widget canvas on iOS 17 and later. Drag a color from the bottom palette onto the centered square to create a widget. A first widget fills the canvas. Subsequent drops split or redistribute the available space. The layout previews changes during a drag, and each color can be used more than once.
 
 ## Run and test
