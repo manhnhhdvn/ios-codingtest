@@ -1,0 +1,94 @@
+name: iOS CI
+
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'opened' &&
+      github.repository == 'manhnhhdvn/ios-codingtest' &&
+      github.event.pull_request.base.repo.full_name == 'manhnhhdvn/ios-codingtest' &&
+      github.event.pull_request.head.repo.full_name == 'manhnhhdvn/ios-codingtest' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.ref == 'develop'
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Verify PR revision
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          actual_head=$(git rev-parse HEAD)
+          test "$actual_head" = "$EXPECTED_HEAD_SHA"
+          echo "Testing PR head $actual_head"
+
+      - name: Select iPhone simulator
+        run: |
+          xcodebuild -version
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+          devices = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"], text=True
+          ))["devices"]
+          candidates = []
+          for runtime, entries in devices.items():
+              match = re.match(r"^com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+(?:-\d+)*)", runtime)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("-"))
+              if version < (17, 0):
+                  continue
+              for device in entries:
+                  if device["isAvailable"] and device["deviceTypeIdentifier"].startswith(
+                      "com.apple.CoreSimulator.SimDeviceType.iPhone-"
+                  ):
+                      candidates.append((version, device["name"], device["udid"]))
+
+          if not candidates:
+              raise SystemExit("No available iPhone simulator running iOS 17 or later")
+          version, name, udid = max(candidates)
+          print(f"Selected {name} (iOS {'.'.join(map(str, version))}, {udid})")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"SIMULATOR_UDID={udid}\n")
+          PY
+
+      - name: Run package unit tests
+        working-directory: WidgetModules
+        run: |
+          xcodebuild test \
+            -scheme WidgetModules-Package \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/package-derived-data" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Build app for simulator
+        run: |
+          xcodebuild build \
+            -project WidgetLayout.xcodeproj \
+            -scheme WidgetLayout \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/app-derived-data" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO

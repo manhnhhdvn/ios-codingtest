@@ -8,3 +8,19 @@ xcuserdata/
 Reference/
 .coordination/
 AGENTS.md
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+.aws/
+credentials.json
+secrets.json
+*.xcconfig.local
+*.p12
+*.p8
+*.pem
+*.key
+*.cer
+*.mobileprovision
+*.provisionprofile
